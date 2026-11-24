@@ -1,73 +1,33 @@
 [
   {
+    "id": "r75oqivm",
+    "title": "laundry #priority",
+    "dueDate": "2026-11-24",
+    "category": "General",
+    "type": "priority",
+    "priority": true,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "m7hp4e64",
+    "title": "meeting with datchi",
+    "dueDate": "2026-11-24",
+    "category": "clinical practicum 1",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
     "id": "abo37ozp",
     "title": "read up on DBT for Idarmy and Jayden and maybe CBT",
-    "dueDate": "2026-11-20",
-    "category": "General",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "qofw8nxj",
-    "title": "EV Project, Part III Draft",
-    "dueDate": "2026-11-20",
-    "category": "Assessment 1",
-    "type": "project",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "okmhklta",
-    "title": "Psychodynamic reading or gift of therapy",
-    "dueDate": "2026-11-20",
-    "category": "General",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "wlc93vbj",
-    "title": "Pre-class Survey 11: Culturally Competent Treatment I",
-    "dueDate": "2026-11-23",
-    "category": "cultural issues",
-    "type": "discussion",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "5g5a55va",
-    "title": "Student and staff meeting",
-    "dueDate": "2026-11-23",
-    "category": "Practicum",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": "weekly"
-  },
-  {
-    "id": "vfhdl5ry",
-    "title": "Dream reading! chapter 2 and 3",
-    "dueDate": "2026-11-23",
-    "category": "General",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "z720s2hp",
-    "title": "Session with J 4:30 email him",
     "dueDate": "2026-11-24",
-    "category": "Practicum",
-    "type": "discussion",
+    "category": "General",
+    "type": "assignment",
     "priority": false,
     "completed": false,
-    "repeat": "weekly"
+    "repeat": ""
   },
   {
     "id": "kcy9wc5w",
@@ -75,6 +35,16 @@
     "dueDate": "2026-11-24",
     "category": "clinical practicum 1",
     "type": "quiz",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "wlc93vbj",
+    "title": "Pre-class Survey 11: Culturally Competent Treatment I",
+    "dueDate": "2026-11-24",
+    "category": "cultural issues",
+    "type": "discussion",
     "priority": false,
     "completed": false,
     "repeat": ""
@@ -110,6 +80,26 @@
     "repeat": ""
   },
   {
+    "id": "5g5a55va",
+    "title": "Student and staff meeting",
+    "dueDate": "2026-11-30",
+    "category": "Practicum",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": "weekly"
+  },
+  {
+    "id": "z720s2hp",
+    "title": "Session with J 4:30 email him",
+    "dueDate": "2026-12-01",
+    "category": "Practicum",
+    "type": "discussion",
+    "priority": false,
+    "completed": false,
+    "repeat": "weekly"
+  },
+  {
     "id": "pwfn8y7w",
     "title": "Practicum Journal 3 (500-800 words, 10 pts)",
     "dueDate": "2026-12-01",
@@ -125,6 +115,26 @@
     "dueDate": "2026-12-01",
     "category": "clinical practicum 1",
     "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "okmhklta",
+    "title": "Psychodynamic reading or gift of therapy",
+    "dueDate": "2026-12-01",
+    "category": "General",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "qofw8nxj",
+    "title": "EV Project, Part III Draft",
+    "dueDate": "2026-12-03",
+    "category": "Assessment 1",
+    "type": "project",
     "priority": false,
     "completed": false,
     "repeat": ""
