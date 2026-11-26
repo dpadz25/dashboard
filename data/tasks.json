@@ -1,60 +1,10 @@
 [
   {
-    "id": "r75oqivm",
-    "title": "laundry #priority",
-    "dueDate": "2026-11-24",
-    "category": "General",
-    "type": "priority",
-    "priority": true,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "m7hp4e64",
-    "title": "meeting with datchi",
-    "dueDate": "2026-11-24",
-    "category": "clinical practicum 1",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
     "id": "abo37ozp",
     "title": "read up on DBT for Idarmy and Jayden and maybe CBT",
-    "dueDate": "2026-11-24",
+    "dueDate": "2026-11-26",
     "category": "General",
     "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "kcy9wc5w",
-    "title": "Module 13 quiz (Diversity factors in case formulation)",
-    "dueDate": "2026-11-24",
-    "category": "clinical practicum 1",
-    "type": "quiz",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "wlc93vbj",
-    "title": "Pre-class Survey 11: Culturally Competent Treatment I",
-    "dueDate": "2026-11-24",
-    "category": "cultural issues",
-    "type": "discussion",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "0l9ma7zu",
-    "title": "Quiz 4 (Ch 10, 12)",
-    "dueDate": "2026-11-25",
-    "category": "Assessment 1",
-    "type": "quiz",
     "priority": false,
     "completed": false,
     "repeat": ""
