@@ -1,18 +1,8 @@
 [
   {
-    "id": "jxpvjoyk",
-    "title": "Pre-class Survey 12: Non-Western Perspectives of Healing",
-    "dueDate": "2026-11-30",
-    "category": "cultural issues",
-    "type": "discussion",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "abo37ozp",
-    "title": "read up on DBT for Idarmy and Jayden and maybe CBT",
-    "dueDate": "2026-11-30",
+    "id": "e968cycn",
+    "title": "add des to list",
+    "dueDate": "2026-12-01",
     "category": "General",
     "type": "assignment",
     "priority": false,
@@ -20,8 +10,18 @@
     "repeat": ""
   },
   {
-    "id": "okmhklta",
-    "title": "Psychodynamic reading or gift of therapy",
+    "id": "3zo3h3sw",
+    "title": "look into ph9 or testing for idarmy",
+    "dueDate": "2026-12-01",
+    "category": "General",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "abo37ozp",
+    "title": "read up on DBT for Idarmy and Jayden and maybe CBT",
     "dueDate": "2026-12-01",
     "category": "General",
     "type": "assignment",
@@ -34,6 +34,16 @@
     "title": "Practicum hours documentation, supervisor-signed (-15 pts if late)",
     "dueDate": "2026-12-01",
     "category": "clinical practicum 1",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "okmhklta",
+    "title": "Psychodynamic reading or gift of therapy",
+    "dueDate": "2026-12-01",
+    "category": "General",
     "type": "assignment",
     "priority": false,
     "completed": false,
