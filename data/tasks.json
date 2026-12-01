@@ -1,25 +1,5 @@
 [
   {
-    "id": "abo37ozp",
-    "title": "read up on DBT for Idarmy and Jayden and maybe CBT",
-    "dueDate": "2026-11-26",
-    "category": "General",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "j9yi67qh",
-    "title": "Read Ch. 13 & 14",
-    "dueDate": "2026-11-30",
-    "category": "Assessment 1",
-    "type": "reading",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
     "id": "jxpvjoyk",
     "title": "Pre-class Survey 12: Non-Western Perspectives of Healing",
     "dueDate": "2026-11-30",
@@ -30,30 +10,20 @@
     "repeat": ""
   },
   {
-    "id": "5g5a55va",
-    "title": "Student and staff meeting",
+    "id": "abo37ozp",
+    "title": "read up on DBT for Idarmy and Jayden and maybe CBT",
     "dueDate": "2026-11-30",
-    "category": "Practicum",
+    "category": "General",
     "type": "assignment",
     "priority": false,
     "completed": false,
-    "repeat": "weekly"
+    "repeat": ""
   },
   {
-    "id": "z720s2hp",
-    "title": "Session with J 4:30 email him",
+    "id": "okmhklta",
+    "title": "Psychodynamic reading or gift of therapy",
     "dueDate": "2026-12-01",
-    "category": "Practicum",
-    "type": "discussion",
-    "priority": false,
-    "completed": false,
-    "repeat": "weekly"
-  },
-  {
-    "id": "pwfn8y7w",
-    "title": "Practicum Journal 3 (500-800 words, 10 pts)",
-    "dueDate": "2026-12-01",
-    "category": "clinical practicum 1",
+    "category": "General",
     "type": "assignment",
     "priority": false,
     "completed": false,
@@ -70,14 +40,14 @@
     "repeat": ""
   },
   {
-    "id": "okmhklta",
-    "title": "Psychodynamic reading or gift of therapy",
-    "dueDate": "2026-12-01",
-    "category": "General",
-    "type": "assignment",
+    "id": "z720s2hp",
+    "title": "Session with J 4:30 email him",
+    "dueDate": "2026-12-03",
+    "category": "Practicum",
+    "type": "discussion",
     "priority": false,
     "completed": false,
-    "repeat": ""
+    "repeat": "weekly"
   },
   {
     "id": "qofw8nxj",
@@ -128,6 +98,16 @@
     "priority": false,
     "completed": false,
     "repeat": ""
+  },
+  {
+    "id": "5g5a55va",
+    "title": "Student and staff meeting",
+    "dueDate": "2026-12-07",
+    "category": "Practicum",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": "weekly"
   },
   {
     "id": "5utd30oi",
