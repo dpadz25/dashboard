@@ -1107,6 +1107,21 @@ function removeClassTab(id) {
   deleteClass(id, deleteTasks);
 }
 
+function clearAllClasses() {
+  const classes = getClasses();
+  if (!classes.length) return;
+  if (!confirm(`End of term: remove all ${classes.length} class${classes.length === 1 ? '' : 'es'} and their planner tabs?`)) return;
+  const ids = new Set(classes.map(c => c.id));
+  const n = getTasks().filter(t => ids.has(t.classId)).length;
+  const deleteTasks = n ? confirm(`${n} task${n === 1 ? '' : 's'} belong to these classes.\n\nOK = delete them too\nCancel = keep them (without the class tag)`) : false;
+  if (activeTab.startsWith('class:')) activeTab = 'all';
+  saveClasses([]);
+  let tasks = getTasks();
+  tasks = deleteTasks ? tasks.filter(t => !ids.has(t.classId)) : tasks.map(t => (ids.has(t.classId) ? { ...t, classId: null } : t));
+  saveTasks(tasks);
+  renderClassesEdit(); renderPlannerTabs(); renderPlanner(); renderTaskClassSelect(); renderAgenda();
+}
+
 function deleteClass(id, deleteTasks) {
   saveClasses(getClasses().filter(c => c.id !== id));
   let tasks = getTasks();
@@ -1156,6 +1171,7 @@ function renderPlannerTabs() {
     x.title = 'Remove class';
     x.textContent = '×';
     x.onclick = e => { e.stopPropagation(); removeClassTab(c.id); };
+    b.appendChild(x);
     tabsEl.appendChild(b);
   });
 
@@ -1912,6 +1928,18 @@ function lifeTargets() {
   return out;
 }
 
+// Life search + duplicate detection. Duplicate = same wording (ignoring case,
+// spacing and punctuation) in the same page and, for packing, the same list.
+let lifeQuery = '';
+const lifeNorm = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const lifeKey = i => (i.cat || 'general') + '|' + (i.cat === 'packing' ? (i.list || '') : '') + '|' + lifeNorm(i.text);
+function lifeDupKeys(items) {
+  const seen = {}, dups = new Set();
+  items.forEach(i => { const k = lifeKey(i); if (seen[k]) dups.add(k); seen[k] = 1; });
+  return dups;
+}
+function setLifeSearch(v) { lifeQuery = v || ''; renderLife(); }
+
 function lifeLabel(item) {
   if (item.cat === 'packing') {
     const l = getLifeLists().find(x => x.id === item.list);
@@ -1978,8 +2006,13 @@ function renderLife() {
   else if (tab === 'all') items = items.filter(i => i.cat !== 'packing'); // packing lists live on their own tab
   else items = items.filter(i => (i.cat || 'general') === tab);
   if (tab === 'packing') items = items.filter(i => i.list === ui.list);
+  const dupKeys = lifeDupKeys(getLife());
+  const q = lifeNorm(lifeQuery);
+  const searching = !!q;
+  // A search looks through every page and packing list, not just the open tab.
+  if (searching) items = getLife().filter(i => lifeNorm(i.text).includes(q) || lifeNorm(lifeLabel(i)).includes(q));
   if (!items.length) {
-    el.innerHTML = `<div class="life-empty">${tab === 'packing' && !lists.length ? 'No packing lists yet.' : 'Nothing on the list.'}</div>`;
+    el.innerHTML = `<div class="life-empty">${searching ? 'No matches.' : tab === 'packing' && !lists.length ? 'No packing lists yet.' : 'Nothing on the list.'}</div>`;
     return;
   }
   const order = ['general', ...lifePages().map(p => p.id)];
@@ -1994,12 +2027,14 @@ function renderLife() {
   el.innerHTML = '';
   sorted.forEach(item => {
     const div = document.createElement('div');
-    div.className = 'life-item' + (item.done ? ' done' : '');
+    const isDup = dupKeys.has(lifeKey(item));
+    div.className = 'life-item' + (item.done ? ' done' : '') + (isDup ? ' dup' : '');
     div.dataset.id = item.id;
     div.innerHTML = `
       <div class="life-check${item.done?' checked':''}" onclick="window.dash.toggleLife('${item.id}')"></div>
       <input class="life-txt" value="${esc(item.text)}" onchange="window.dash.updateLife('${item.id}',this.value)" onkeydown="if(event.key==='Enter')this.blur()"/>
-      ${tab === 'all' || tab === 'starred' ? `<span class="life-tag">${esc(lifeLabel(item))}</span>` : ''}
+      ${isDup ? '<span class="life-dup-tag" title="Same item appears more than once here">duplicate</span>' : ''}
+      ${tab === 'all' || tab === 'starred' || searching ? `<span class="life-tag">${esc(lifeLabel(item))}</span>` : ''}
       <button class="life-star${item.star?' on':''}" onclick="window.dash.toggleLifeStar('${item.id}')" title="${item.star?'Unstar':'Star'}">${item.star?'★':'☆'}</button>
       <button class="del-btn" onclick="window.dash.delLife('${item.id}')">×</button>`;
     el.appendChild(div);
@@ -2068,6 +2103,7 @@ function addLife() {
   if (list) item.list = list;
   if (star) item.star = true;
   const items = getLife();
+  if (items.some(x => lifeKey(x) === lifeKey(item)) && !confirm(`"${text}" is already on this list. Add it again?`)) return;
   // checklist pages read top-down in the order you add them; to-dos stack newest first
   if (lifePage(cat) && lifePage(cat).check) items.push(item); else items.unshift(item);
   saveLife(items);
@@ -2089,7 +2125,12 @@ function toggleLife(id) {
 function updateLife(id, text) {
   const items = getLife();
   const i = items.find(x => x.id === id);
-  if (i) { i.text = text.trim() || i.text; saveLife(items); renderLife(); }
+  if (i) {
+    const next = text.trim() || i.text;
+    const clash = items.some(x => x.id !== id && lifeKey(x) === lifeKey({ ...i, text: next }));
+    if (clash && !confirm(`"${next}" is already on this list. Keep the duplicate?`)) { renderLife(); return; }
+    i.text = next; saveLife(items); renderLife();
+  }
 }
 
 function delLife(id) {
@@ -4251,13 +4292,13 @@ window.dash = {
   openStatusMenu, closeStatusMenu, setTaskStatus,
   openDueMenu, closeDueMenu, saveDueDate, clearDueDate,
   openTypeMenu, closeTypeMenu, saveTaskType,
-  openClassesModal, closeClassesModal, addClass, updateClass, deleteClass, removeClassTab,
+  openClassesModal, closeClassesModal, addClass, updateClass, deleteClass, removeClassTab, clearAllClasses,
   renderAgenda, switchAgendaView, calNavMonth, quickAddAgendaEvent, delAgendaEvent,
   jumpToWeek,
   renderDates, addDate, delDate, toggleDateTimeRow,
   closeDayQuickAdd, submitDayQuickAdd,
   renderLife, addLife, toggleLife, updateLife, delLife, clearDoneLife,
-  setLifeTab, toggleLifeStar, addLifePage, renameLifePage, delLifePage, setLifeList, resetLife, addLifeList, renameLifeList, delLifeList,
+  setLifeSearch, setLifeTab, toggleLifeStar, addLifePage, renameLifePage, delLifePage, setLifeList, resetLife, addLifeList, renameLifeList, delLifeList,
   renderShopping, addShopping, toggleShopping, updateShopping, delShopping, clearDoneShopping, toggleShopCategoryGroup,
   renderGoals, switchGoalScope, addGoal, delGoal, cycleGoal, editGoal, goalInlineKey, saveGoalInline, setGoalNext, toggleGoalFocus, getFocusGoal, getGoalReview,
   renderCurrently, renderCurrentlyTabs, switchCurKind, curPrev, curNext, curGoTo, curAdd, updateCur, cycleCurProgress, finishCur, pickCurImage,
