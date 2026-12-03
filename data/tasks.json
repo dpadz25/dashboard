@@ -1,8 +1,8 @@
 [
   {
-    "id": "e968cycn",
-    "title": "add des to list",
-    "dueDate": "2026-12-01",
+    "id": "88bzmtjw",
+    "title": "email aerin about concerns about being at site during break",
+    "dueDate": "2026-12-02",
     "category": "General",
     "type": "assignment",
     "priority": false,
@@ -12,7 +12,7 @@
   {
     "id": "3zo3h3sw",
     "title": "look into ph9 or testing for idarmy",
-    "dueDate": "2026-12-01",
+    "dueDate": "2026-12-02",
     "category": "General",
     "type": "assignment",
     "priority": false,
@@ -22,18 +22,8 @@
   {
     "id": "abo37ozp",
     "title": "read up on DBT for Idarmy and Jayden and maybe CBT",
-    "dueDate": "2026-12-01",
+    "dueDate": "2026-12-02",
     "category": "General",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "oxztbke4",
-    "title": "Practicum hours documentation, supervisor-signed (-15 pts if late)",
-    "dueDate": "2026-12-01",
-    "category": "clinical practicum 1",
     "type": "assignment",
     "priority": false,
     "completed": false,
@@ -42,7 +32,7 @@
   {
     "id": "okmhklta",
     "title": "Psychodynamic reading or gift of therapy",
-    "dueDate": "2026-12-01",
+    "dueDate": "2026-12-02",
     "category": "General",
     "type": "assignment",
     "priority": false,
