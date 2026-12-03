@@ -9,6 +9,9 @@
      (or outdents when the item is indented)
    - Backspace right after a marker removes the marker
    - Tab / Shift+Tab indent and outdent a list line (two spaces)
+   - "/" at the start of a line opens a command menu (checkbox, bullet,
+     numbered list, headings, divider); type to filter, arrows + Enter pick
+   - noteEditor.toggleCheckbox(el) powers the checkbox toolbar buttons
 
    Content stays PLAIN TEXT (markers are just characters), so storage,
    search and Firestore sync of notes are unchanged. Edits go through
@@ -97,7 +100,122 @@ function lineBounds(t, off) {
   return { start, end };
 }
 
+// ── Slash command menu ──────────────────────────────────────────
+const COMMANDS = [
+  { id: 'checkbox', label: 'Checkbox',      hint: '☐',   words: 'todo task check box',   prefix: '☐ ' },
+  { id: 'bullet',   label: 'Bullet list',   hint: '•',   words: 'bullets dot list',      prefix: '• ' },
+  { id: 'number',   label: 'Numbered list', hint: '1.',  words: 'numbers ordered list',  prefix: '1. ' },
+  { id: 'h1',       label: 'Heading 1',     hint: 'H1',  words: 'header title big',      prefix: '# ' },
+  { id: 'h2',       label: 'Heading 2',     hint: 'H2',  words: 'header subtitle',       prefix: '## ' },
+  { id: 'h3',       label: 'Heading 3',     hint: 'H3',  words: 'header small',          prefix: '### ' },
+  { id: 'divider',  label: 'Divider',       hint: '—',   words: 'line rule separator',   prefix: '----------------\n' },
+];
+let menuEl = null, menuState = null;   // menuState: {el, start, off, items, sel}
+
+function closeMenu() {
+  if (menuEl) menuEl.hidden = true;
+  menuState = null;
+}
+
+function renderMenu() {
+  if (!menuState) return;
+  menuEl.innerHTML = menuState.items.map((c, i) =>
+    `<button type="button" class="note-slash-item${i === menuState.sel ? ' active' : ''}" data-i="${i}">` +
+    `<span class="note-slash-hint">${c.hint}</span><span>${c.label}</span></button>`).join('');
+}
+
+function openMenu(el, start, off, query) {
+  const q = query.trim().toLowerCase();
+  const items = COMMANDS.filter(c => !q || (c.label + ' ' + c.words + ' ' + c.id).toLowerCase().includes(q));
+  if (!items.length) { closeMenu(); return; }
+  if (!menuEl) {
+    menuEl = document.createElement('div');
+    menuEl.className = 'note-slash-menu';
+    menuEl.addEventListener('mousedown', (e) => e.preventDefault());   // keep editor focus
+    menuEl.addEventListener('click', (e) => {
+      const b = e.target.closest('.note-slash-item');
+      if (b && menuState) runCommand(menuState.el, menuState.items[+b.dataset.i]);
+    });
+    document.body.appendChild(menuEl);
+  }
+  const keepSel = menuState && menuState.el === el ? Math.min(menuState.sel, items.length - 1) : 0;
+  menuState = { el, start, off, items, sel: keepSel };
+  renderMenu();
+  menuEl.hidden = false;
+  // Position under the caret (fall back to the editor box on empty lines).
+  let r = null;
+  const sel = window.getSelection();
+  if (sel.rangeCount) {
+    const rects = sel.getRangeAt(0).getClientRects();
+    if (rects.length) r = rects[0];
+  }
+  if (!r || (!r.top && !r.bottom)) r = el.getBoundingClientRect();
+  const mw = menuEl.offsetWidth || 200, mh = menuEl.offsetHeight || 220;
+  let left = Math.min(Math.max(8, r.left), window.innerWidth - mw - 8);
+  let top = r.bottom + 6;
+  if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 6);
+  menuEl.style.left = left + 'px';
+  menuEl.style.top = top + 'px';
+}
+
+// Replace the typed "/query" with the command's prefix.
+function runCommand(el, cmd) {
+  if (!menuState || !cmd) return;
+  const { start, off } = menuState;
+  closeMenu();
+  el.focus();
+  const lead = /^\s*/.exec(text(el).slice(start, off))[0];   // keep indent, drop any empty marker
+  replace(el, start, off, lead + cmd.prefix);
+}
+
+// Checkbox toolbar button: tick-box this line, or remove it if it already has one.
+function toggleCheckbox(el) {
+  if (!el) return;
+  el.focus();
+  let off = caretOffset(el);
+  if (off === null) { const n = text(el).length; setRange(el, n, n); off = n; }
+  const t = text(el);
+  const { start, end } = lineBounds(t, off);
+  const line = t.slice(start, end);
+  const m = MARK.exec(line);
+  const lead = m ? m[1].length : /^\s*/.exec(line)[0].length;
+  const cut = m ? m[0].length - lead : 0;
+  const isBox = m && (m[2] === '☐ ' || m[2] === '☑ ');
+  const add = isBox ? '' : '☐ ';
+  replace(el, start + lead, start + lead + cut, add);
+  const delta = add.length - cut;
+  const caret = Math.max(start + lead, off + delta);   // keep the cursor where it was
+  setRange(el, caret, caret);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function updateMenu(el) {
+  const off = caretOffset(el);
+  if (off === null || !selectionCollapsed()) { closeMenu(); return; }
+  const t = text(el);
+  const { start } = lineBounds(t, off);
+  const m = /^(\s*(?:(?:• |☐ |☑ |\d+\. ))?)\/([A-Za-z0-9 ]{0,16})$/.exec(t.slice(start, off));
+  if (!m || (m[2].startsWith(' '))) { closeMenu(); return; }
+  openMenu(el, start, off, m[2]);
+}
+
+function menuKeydown(e) {
+  if (!menuState) return false;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const n = menuState.items.length;
+    menuState.sel = (menuState.sel + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+    renderMenu();
+  } else if (e.key === 'Enter' || e.key === 'Tab') {
+    runCommand(menuState.el, menuState.items[menuState.sel]);
+  } else if (e.key === 'Escape') {
+    closeMenu();
+  } else return false;
+  e.preventDefault();
+  return true;
+}
+
 function onKeydown(el, e) {
+  if (menuKeydown(e)) return;
   if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
   const off = caretOffset(el);
   if (off === null || !selectionCollapsed()) return;
@@ -153,6 +271,7 @@ function onKeydown(el, e) {
 
 // "- " / "* " / "[] " typed at the start of a line becomes a real marker.
 function onInput(el, e) {
+  updateMenu(el);
   if (e.inputType !== 'insertText' || e.data !== ' ') return;
   const off = caretOffset(el);
   if (off === null) return;
@@ -187,7 +306,8 @@ function attach(el) {
   el.style.whiteSpace = 'pre-wrap';
   el.addEventListener('keydown', (e) => onKeydown(el, e));
   el.addEventListener('input', (e) => onInput(el, e));
-  el.addEventListener('click', () => onClick(el));
+  el.addEventListener('click', () => { closeMenu(); onClick(el); });
+  el.addEventListener('blur', () => setTimeout(closeMenu, 120));
   return el;
 }
 
@@ -195,5 +315,5 @@ function attach(el) {
 function getCaret(el) { return caretOffset(el); }
 function setCaret(el, n) { setRange(el, n, n); }
 
-window.noteEditor = { attach, getText, setText, getCaret, setCaret };
+window.noteEditor = { attach, getText, setText, getCaret, setCaret, toggleCheckbox };
 })();

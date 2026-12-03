@@ -61,6 +61,7 @@
       <path d="M14 3v6h6M9 13h6M9 17h4"/>
     </svg>`;
 
+  const CHECK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>`;
   const CLOSE_SVG = `
     <svg viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <path d="M2 2l8 8M10 2l-8 8"/>
@@ -922,6 +923,7 @@
       <div class="note-head">
         ${NOTE_SVG}
         <span class="note-title" contenteditable="true" spellcheck="false" data-placeholder="Note"></span>
+        <button class="note-check" type="button" title="Add checkbox (or type / for commands)" aria-label="Add checkbox">${CHECK_SVG}</button>
         <button class="note-del" type="button" title="Delete note">${CLOSE_SVG}</button>
       </div>
       <div class="note-body" contenteditable="true" data-placeholder="Type something\u2026"></div>`;
@@ -932,6 +934,10 @@
 
     body.addEventListener('input', saveNotes);
     body.addEventListener('blur',  saveNotes);
+
+    const chk = div.querySelector('.note-check');
+    chk.addEventListener('mousedown', (e) => e.preventDefault());   // keep the caret in the note
+    chk.addEventListener('click', () => { if (window.noteEditor) window.noteEditor.toggleCheckbox(body); });
 
     const titleEl = div.querySelector('.note-title');
     titleEl.addEventListener('input', saveNotes);

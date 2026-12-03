@@ -6267,3 +6267,9 @@ html:has(body.notes-open), body.notes-open { background: #ffffff !important; }
 html.x-dark:has(body.notes-open), html.x-dark body.notes-open,
 html[data-theme="amber"]:has(body.notes-open), html[data-theme="amber"] body.notes-open,
 html[data-theme="dusk"]:has(body.notes-open), html[data-theme="dusk"] body.notes-open { background: #000000 !important; }
+
+/* Life search + duplicate flag */
+.life-search { margin-bottom: 0.5rem; }
+.life-item.dup { box-shadow: inset 3px 0 0 #d99a2b; }
+.life-dup-tag { font-size: 0.65rem; font-weight: 700; color: #b97a10; background: color-mix(in srgb, #d99a2b 18%, transparent); border-radius: 999px; padding: 1px 7px; flex: none; }
+.class-tab-x { flex: none; }

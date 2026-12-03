@@ -661,3 +661,30 @@ body.blocks-resizing-corner * { cursor: nwse-resize !important; }
 
 /* The grid re-measures itself while you drag; stop the browser from "anchoring" the scroll position to it. */
 html, body, .blocks, .blocks > .block { overflow-anchor: none; }
+
+/* checkbox button in note header */
+.block-note .note-check {
+  margin-left: auto; width: 22px; height: 22px; border-radius: 5px; border: 1px solid var(--border);
+  background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center;
+  opacity: 0.6; padding: 0; transition: opacity 0.15s ease, color 0.15s ease;
+}
+.block-note .note-check svg { width: 12px; height: 12px; }
+.block-note .note-check:hover { opacity: 1; color: var(--accent); }
+.block-note .note-check + .note-del { margin-left: 0.25rem; }
+
+/* "/" command menu (shared by dashboard notes and the Notes page) */
+.note-slash-menu {
+  position: fixed; z-index: 10000; min-width: 190px; max-width: 260px; padding: 4px;
+  background: var(--surface, #fff); color: var(--text); border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+}
+.note-slash-menu[hidden] { display: none; }
+.note-slash-item {
+  display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 7px 9px; border: 0;
+  background: transparent; color: inherit; font: inherit; font-size: 0.85rem; text-align: left;
+  border-radius: 7px; cursor: pointer;
+}
+.note-slash-item.active, .note-slash-item:hover { background: var(--accent-dim, rgba(0,0,0,0.06)); }
+.note-slash-hint {
+  width: 26px; text-align: center; font-weight: 700; font-size: 0.78rem; color: var(--muted);
+}

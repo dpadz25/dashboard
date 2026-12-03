@@ -185,12 +185,15 @@ function buildShell(page) {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="m15 18-6-6 6-6"/></svg>
             </button>
             <input class="notes-title-input" id="notesTitle" placeholder="Title" spellcheck="false" autocomplete="off"/>
+            <button class="icon-btn notes-check" type="button" data-act="check" title="Add checkbox (or type / for commands)" aria-label="Add checkbox">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+            </button>
             <button class="icon-btn notes-del" type="button" data-act="del" title="Delete note" aria-label="Delete note">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
             </button>
           </div>
           <div class="notes-editor" id="notesEditor" contenteditable="true" spellcheck="true"
-               data-placeholder="Start typing. Try “- ” for a bullet, “[] ” for a checkbox, “1. ” for a numbered list."></div>
+               data-placeholder="Start typing. Type “/” for commands, or try “- ” for a bullet, “[] ” for a checkbox, “1. ” for a numbered list."></div>
           <div class="notes-empty" id="notesEmpty">No notes yet. Tap “+ New note” to start one.</div>
         </div>
       </div>
@@ -201,6 +204,7 @@ function buildShell(page) {
   $('notesTitle').addEventListener('input', queueSave);
   $('notesTitle').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ed.focus(); } });
   $('notesSearch').addEventListener('input', (e) => { query = e.target.value; renderList(); });
+  page.addEventListener('mousedown', (e) => { if (e.target.closest('[data-act="check"]')) e.preventDefault(); });
   page.onclick = (e) => {
     const row = e.target.closest('[data-note]');
     if (row) { select(row.dataset.note); return; }
@@ -210,6 +214,7 @@ function buildShell(page) {
     if (act === 'close') close();
     else if (act === 'new') create();
     else if (act === 'del') remove();
+    else if (act === 'check') window.noteEditor.toggleCheckbox(ed);
     else if (act === 'list') page.classList.remove('show-editor');
     else if (act === 'custom' && window.tweaks) window.tweaks.open();
     else if (act === 'photo') renderBgPanel();
