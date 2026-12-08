@@ -1,18 +1,8 @@
 [
   {
-    "id": "ga40yzzu",
-    "title": "prepare session with jayden - value identification",
-    "dueDate": "2026-12-07",
-    "category": "General",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
     "id": "g66waexm",
     "title": "ph9, lies, and other stuff prepare note for supervision",
-    "dueDate": "2026-12-07",
+    "dueDate": "2026-12-08",
     "category": "General",
     "type": "assignment",
     "priority": false,
@@ -22,7 +12,7 @@
   {
     "id": "dhxe4dk0",
     "title": "idarmy note",
-    "dueDate": "2026-12-07",
+    "dueDate": "2026-12-08",
     "category": "General",
     "type": "assignment",
     "priority": false,
@@ -32,7 +22,7 @@
   {
     "id": "n3fsjmer",
     "title": "class evals",
-    "dueDate": "2026-12-07",
+    "dueDate": "2026-12-08",
     "category": "General",
     "type": "assignment",
     "priority": false,
@@ -42,7 +32,7 @@
   {
     "id": "88bzmtjw",
     "title": "email aerin about concerns about being at site during break",
-    "dueDate": "2026-12-07",
+    "dueDate": "2026-12-08",
     "category": "General",
     "type": "assignment",
     "priority": false,
@@ -52,17 +42,7 @@
   {
     "id": "3zo3h3sw",
     "title": "look into ph9 or testing for idarmy",
-    "dueDate": "2026-12-07",
-    "category": "General",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "okmhklta",
-    "title": "Psychodynamic reading or gift of therapy",
-    "dueDate": "2026-12-07",
+    "dueDate": "2026-12-08",
     "category": "General",
     "type": "assignment",
     "priority": false,
@@ -75,6 +55,16 @@
     "dueDate": "2026-12-08",
     "category": "cultural issues",
     "type": "project",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "okmhklta",
+    "title": "Psychodynamic reading or gift of therapy",
+    "dueDate": "2026-12-08",
+    "category": "General",
+    "type": "assignment",
     "priority": false,
     "completed": false,
     "repeat": ""
