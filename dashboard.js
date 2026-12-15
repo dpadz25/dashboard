@@ -1088,32 +1088,76 @@ function updateClass(id, field, value) {
   if (c) { c[field] = value; saveClasses(classes); renderPlannerTabs(); renderPlanner(); renderTaskClassSelect(); }
 }
 
-function removeClassTab(id) {
-  const c = getClass(id);
-  if (!c) return;
-  if (!confirm(`Remove the class "${c.name}" and its planner tab?`)) return;
-  // If the class still has tasks, let the user choose what happens to them.
-  const taskCount = getTasks().filter(t => t.classId === id).length;
-  let deleteTasks = false;
-  if (taskCount) {
-    deleteTasks = confirm(
-      `"${c.name}" has ${taskCount} task${taskCount === 1 ? '' : 's'}.\n\n` +
-      `OK = delete the task${taskCount === 1 ? '' : 's'} too\n` +
-      `Cancel = keep ${taskCount === 1 ? 'it' : 'them'} (without the class tag)`
-    );
-  }
-  // If we're removing the class that's currently filtered, fall back to All.
-  if (activeTab === 'class:' + id) activeTab = 'all';
-  deleteClass(id, deleteTasks);
+// Small in-page choice dialog (replaces chained confirm() popups, whose
+// OK/Cancel can't express three outcomes). Resolves to the chosen button's
+// value, or null if dismissed (Cancel, backdrop tap, Escape).
+function askChoice({ title, message, choices }) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div');
+    ov.className = 'modal-overlay open choice-overlay';
+    ov.innerHTML = `
+      <div class="modal choice-modal" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
+        <div class="modal-title" id="choiceTitle"></div>
+        <p class="choice-msg"></p>
+        <div class="choice-btns"></div>
+      </div>`;
+    ov.querySelector('.modal-title').textContent = title;
+    const msg = ov.querySelector('.choice-msg');
+    if (message) msg.textContent = message; else msg.remove();
+    const done = v => { document.removeEventListener('keydown', onKey, true); ov.remove(); resolve(v); };
+    const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
+    const btns = ov.querySelector('.choice-btns');
+    [...choices, { label: 'Cancel', value: null, kind: 'cancel' }].forEach(c => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'choice-btn' + (c.kind ? ' choice-' + c.kind : '');
+      b.textContent = c.label;
+      b.onclick = () => done(c.value);
+      btns.appendChild(b);
+    });
+    ov.onclick = e => { if (e.target === ov) done(null); };
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(ov);
+    btns.querySelector('.choice-cancel').focus();
+  });
 }
 
-function clearAllClasses() {
+// What happens to the tasks of removed classes: one dialog, three clear exits.
+async function askRemoveClasses(title, taskCount, what) {
+  const s = taskCount === 1 ? '' : 's';
+  if (!taskCount) {
+    return askChoice({ title, message: `No tasks are tagged with ${what}, so nothing else changes.`,
+      choices: [{ label: 'Remove', value: 'keep', kind: 'danger' }] });
+  }
+  return askChoice({
+    title,
+    message: `${taskCount} task${s} ${taskCount === 1 ? 'is' : 'are'} tagged with ${what}. Keep ${taskCount === 1 ? 'it' : 'them'} (untagged) or delete ${taskCount === 1 ? 'it' : 'them'}?`,
+    choices: [
+      { label: `Keep task${s}`, value: 'keep', kind: 'primary' },
+      { label: `Delete ${taskCount} task${s}`, value: 'delete', kind: 'danger' },
+    ],
+  });
+}
+
+async function removeClassTab(id) {
+  const c = getClass(id);
+  if (!c) return;
+  const taskCount = getTasks().filter(t => t.classId === id).length;
+  const choice = await askRemoveClasses(`Remove "${c.name}"?`, taskCount, 'this class');
+  if (!choice || !getClass(id)) return; // cancelled, or already gone
+  // If we're removing the class that's currently filtered, fall back to All.
+  if (activeTab === 'class:' + id) activeTab = 'all';
+  deleteClass(id, choice === 'delete');
+}
+
+async function clearAllClasses() {
   const classes = getClasses();
   if (!classes.length) return;
-  if (!confirm(`End of term: remove all ${classes.length} class${classes.length === 1 ? '' : 'es'} and their planner tabs?`)) return;
   const ids = new Set(classes.map(c => c.id));
   const n = getTasks().filter(t => ids.has(t.classId)).length;
-  const deleteTasks = n ? confirm(`${n} task${n === 1 ? '' : 's'} belong to these classes.\n\nOK = delete them too\nCancel = keep them (without the class tag)`) : false;
+  const choice = await askRemoveClasses(`End of term: remove all ${classes.length} class${classes.length === 1 ? '' : 'es'}?`, n, classes.length === 1 ? 'this class' : 'these classes');
+  if (!choice) return;
+  const deleteTasks = choice === 'delete';
   if (activeTab.startsWith('class:')) activeTab = 'all';
   saveClasses([]);
   let tasks = getTasks();
