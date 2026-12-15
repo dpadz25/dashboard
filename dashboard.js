@@ -1931,7 +1931,9 @@ function lifeTargets() {
 // Life search + duplicate detection. Duplicate = same wording (ignoring case,
 // spacing and punctuation) in the same page and, for packing, the same list.
 let lifeQuery = '';
-const lifeNorm = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// Letters and digits in any language count; if an item has none (an emoji-only
+// item, say) fall back to its raw text so it isn't treated as blank.
+const lifeNorm = t => { const s = String(t || '').toLowerCase(); return s.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || s.replace(/\s+/g, ' ').trim(); };
 const lifeKey = i => (i.cat || 'general') + '|' + (i.cat === 'packing' ? (i.list || '') : '') + '|' + lifeNorm(i.text);
 function lifeDupKeys(items) {
   const seen = {}, dups = new Set();
@@ -1939,6 +1941,8 @@ function lifeDupKeys(items) {
   return dups;
 }
 function setLifeSearch(v) { lifeQuery = v || ''; renderLife(); }
+// Picking a tab or list ends a search, otherwise the tap looks like it did nothing.
+function clearLifeSearch() { lifeQuery = ''; const s = $('lifeSearch'); if (s) s.value = ''; }
 
 function lifeLabel(item) {
   if (item.cat === 'packing') {
@@ -2082,8 +2086,8 @@ function toggleLifeStar(id) {
   renderLife();
 }
 
-function setLifeTab(id) { const u = lifeUI(); u.tab = id; saveLifeUI(u); renderLife(); }
-function setLifeList(id) { const u = lifeUI(); u.list = id; saveLifeUI(u); renderLife(); }
+function setLifeTab(id) { clearLifeSearch(); const u = lifeUI(); u.tab = id; saveLifeUI(u); renderLife(); }
+function setLifeList(id) { clearLifeSearch(); const u = lifeUI(); u.list = id; saveLifeUI(u); renderLife(); }
 
 function addLife() {
   const inp = $('lifeInput');
@@ -2108,6 +2112,7 @@ function addLife() {
   if (lifePage(cat) && lifePage(cat).check) items.push(item); else items.unshift(item);
   saveLife(items);
   inp.value = '';
+  clearLifeSearch();   // so the new item is visible
   renderLife();
 }
 

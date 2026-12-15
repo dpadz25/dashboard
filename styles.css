@@ -6269,7 +6269,11 @@ html[data-theme="amber"]:has(body.notes-open), html[data-theme="amber"] body.not
 html[data-theme="dusk"]:has(body.notes-open), html[data-theme="dusk"] body.notes-open { background: #000000 !important; }
 
 /* Life search + duplicate flag */
-.life-search { margin-bottom: 0.5rem; }
+.life-search { display: block; width: 100%; box-sizing: border-box; margin-bottom: 0.5rem; }
+/* Let the text box shrink so the tags never push star / delete out of the row on narrow cards. */
+.life-item .life-txt { min-width: 0; }
+.life-item .life-tag { flex: 0 1 auto; min-width: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+.life-item .life-star, .life-item .del-btn { flex: none; }
 .life-item.dup { box-shadow: inset 3px 0 0 #d99a2b; }
 .life-dup-tag { font-size: 0.65rem; font-weight: 700; color: #b97a10; background: color-mix(in srgb, #d99a2b 18%, transparent); border-radius: 999px; padding: 1px 7px; flex: none; }
 .class-tab-x { flex: none; }
