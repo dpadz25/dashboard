@@ -6277,3 +6277,26 @@ html[data-theme="dusk"]:has(body.notes-open), html[data-theme="dusk"] body.notes
 .life-item.dup { box-shadow: inset 3px 0 0 #d99a2b; }
 .life-dup-tag { font-size: 0.65rem; font-weight: 700; color: #b97a10; background: color-mix(in srgb, #d99a2b 18%, transparent); border-radius: 999px; padding: 1px 7px; flex: none; }
 .class-tab-x { flex: none; }
+
+/* Choice dialog (askChoice in dashboard.js): sits above other modals */
+.choice-overlay { z-index: 700; }
+.choice-modal { max-width: 380px; padding: 1.25rem; }
+.choice-modal .modal-title { margin-bottom: 0.5rem; }
+.choice-msg { font-size: 0.85rem; color: var(--muted); line-height: 1.5; margin: 0 0 1rem; }
+.choice-btns { display: flex; flex-direction: column; gap: 0.5rem; }
+.choice-btn {
+  min-height: 44px; padding: 0 1rem; border-radius: 10px; cursor: pointer;
+  font: inherit; font-size: 0.9rem; font-weight: 600;
+  border: 1px solid var(--border2); background: var(--surface2); color: var(--text);
+}
+.choice-btn:hover { filter: brightness(1.05); }
+.choice-btn.choice-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.choice-btn.choice-danger { background: transparent; border-color: color-mix(in srgb, var(--red, #d96d6d) 55%, transparent); color: var(--red, #d96d6d); }
+.choice-btn.choice-cancel { background: transparent; border-color: transparent; color: var(--muted); font-weight: 500; }
+
+/* Class tab x: a real touch target on phones (the glyph grows a little,
+   the invisible hit area grows to about 44px tall). */
+@media (pointer: coarse) {
+  .class-tab-x { position: relative; width: 24px; height: 24px; font-size: 1.15rem; opacity: 0.75; }
+  .class-tab-x::after { content: ''; position: absolute; inset: -10px -8px -10px -6px; }
+}
