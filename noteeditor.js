@@ -82,7 +82,7 @@ function replace(el, start, end, str) {
   setRange(el, start, end);
   const ok = str === ''
     ? document.execCommand('delete')
-    : document.execCommand('insertText', false, str);
+    : insertPlain(str);
   if (!ok) {
     // execCommand refused (rare): fall back to a direct edit.
     const t = text(el);
@@ -91,6 +91,19 @@ function replace(el, start, end, str) {
   }
   const caret = start + str.length;     // execCommand can leave the caret at 0 after a deletion
   setRange(el, caret, caret);
+}
+
+// insertText with a "\n" at the very end of the editor makes Chrome wrap the
+// new line in a <div>, which textContent glues onto the line above. Insert
+// newlines as real line breaks instead.
+function insertPlain(str) {
+  const parts = str.split('\n');
+  let ok = true;
+  parts.forEach((part, i) => {
+    if (i && ok) ok = document.execCommand('insertLineBreak');
+    if (part && ok) ok = document.execCommand('insertText', false, part);
+  });
+  return ok;
 }
 
 function lineBounds(t, off) {
@@ -150,12 +163,24 @@ function openMenu(el, start, off, query) {
     if (rects.length) r = rects[0];
   }
   if (!r || (!r.top && !r.bottom)) r = el.getBoundingClientRect();
-  const mw = menuEl.offsetWidth || 200, mh = menuEl.offsetHeight || 220;
-  let left = Math.min(Math.max(8, r.left), window.innerWidth - mw - 8);
+  // Work in on-screen pixels, then convert. The desktop layout scales the page
+  // with CSS zoom (80%), so a "left: 100px" lands at 80px on screen; k is that
+  // scale, measured from the menu itself so it is right in every browser.
+  menuEl.style.left = '0px'; menuEl.style.top = '0px';
+  const box = menuEl.getBoundingClientRect();
+  const k = (menuEl.offsetWidth && box.width) ? box.width / menuEl.offsetWidth : 1;
+  const mw = box.width || 200, mh = box.height || 220;
+  // On iPhone the keyboard covers the bottom of the window; the visual
+  // viewport is the part you can still see.
+  const vv = window.visualViewport;
+  const viewTop = vv ? vv.offsetTop : 0;
+  const viewBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+  const viewRight = vv ? vv.offsetLeft + vv.width : window.innerWidth;
+  let left = Math.min(Math.max(8, r.left), viewRight - mw - 8);
   let top = r.bottom + 6;
-  if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 6);
-  menuEl.style.left = left + 'px';
-  menuEl.style.top = top + 'px';
+  if (top + mh > viewBottom - 8) top = Math.max(viewTop + 8, r.top - mh - 6);
+  menuEl.style.left = (left - box.left) / k + 'px';
+  menuEl.style.top = (top - box.top) / k + 'px';
 }
 
 // Replace the typed "/query" with the command's prefix.
@@ -171,9 +196,19 @@ function runCommand(el, cmd) {
 // Checkbox toolbar button: tick-box this line, or remove it if it already has one.
 function toggleCheckbox(el) {
   if (!el) return;
+  const off = caretOffset(el);   // read before focus(): focusing parks the caret at the start
   el.focus();
-  let off = caretOffset(el);
-  if (off === null) { const n = text(el).length; setRange(el, n, n); off = n; }
+  if (off === null) {
+    // Nothing selected in this note: start a new checkbox line at the end
+    // instead of changing whatever the last line happens to be.
+    const all = text(el).replace(/\n$/, '');
+    const lastStart = all.lastIndexOf('\n') + 1, last = all.slice(lastStart);
+    if (last === '') replace(el, lastStart, text(el).length, '☐ ');                       // empty note / empty last line
+    else if (BARE.test(last)) replace(el, lastStart, text(el).length, last.replace(MARK, '$1') + '☐ ');   // lone marker: swap it
+    else replace(el, all.length, text(el).length, '\n☐ ');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    return;
+  }
   const t = text(el);
   const { start, end } = lineBounds(t, off);
   const line = t.slice(start, end);
@@ -200,7 +235,7 @@ function updateMenu(el) {
 }
 
 function menuKeydown(e) {
-  if (!menuState) return false;
+  if (!menuState || e.isComposing) return false;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     const n = menuState.items.length;
     menuState.sel = (menuState.sel + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
