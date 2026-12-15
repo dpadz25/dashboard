@@ -1182,6 +1182,14 @@ function deleteClass(id, deleteTasks) {
 function renderPlannerTabs() {
   const tabsEl = $('plannerTabs');
   const classes = getClasses();
+  // The open class tab can vanish underneath us (removed on another device,
+  // or by End of term): fall back to All so new tasks don't get tagged with
+  // a class that no longer exists.
+  if (activeTab.startsWith('class:') && !classes.some(c => 'class:' + c.id === activeTab)) {
+    activeTab = 'all';
+    updateTaskFormForTab();
+    refreshTabbedBg('planner');
+  }
   // Build: All + class tabs + Priority
   tabsEl.innerHTML = '';
   const allBtn = document.createElement('button');
@@ -1699,7 +1707,7 @@ function addTask() {
   const isPriority = activeTab === 'priority';
   // Default class = currently filtered class if user is on a class tab
   let classId = isPriority ? null : ($('taskClass').value || null);
-  if (!classId && activeTab.startsWith('class:')) classId = activeTab.slice(6);
+  if (!classId && activeTab.startsWith('class:') && getClass(activeTab.slice(6))) classId = activeTab.slice(6);
   const repeatEl = $('taskRepeat');
   tasks.unshift({
     id: uid(),
