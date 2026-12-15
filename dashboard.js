@@ -1240,7 +1240,7 @@ function renderTaskClassSelect() {
   // Default class based on active tab
   let preferred = '';
   if (activeTab.startsWith('class:')) preferred = activeTab.slice(6);
-  sel.innerHTML = `<option value="">No class</option>` + classes.map(c =>
+  sel.innerHTML = `<option value="">Class</option>` + classes.map(c =>
     `<option value="${c.id}"${preferred===c.id?' selected':''}>${esc(c.name)}</option>`
   ).join('');
   if (preferred) sel.value = preferred;
@@ -1423,7 +1423,7 @@ function renderPlanner() {
   const groupOf = t => {
     if (plannerGroup === 'class') {
       const gc = t.classId ? getClass(t.classId) : null;
-      return gc ? { key: 'c:' + gc.id, label: gc.name, dot: gc.color } : { key: 'c:none', label: 'No class', dot: '' };
+      return gc ? { key: 'c:' + gc.id, label: gc.name, dot: gc.color } : { key: 'c:none', label: 'Other', dot: '' };
     }
     if (taskStatus(t) === 'done') return { key: 'done', label: 'Done' };
     if (!t.dueDate) return { key: 'none', label: 'No date' };
@@ -1462,12 +1462,18 @@ function renderPlanner() {
     const classBadge = cls
       ? `<span class="class-badge" style="background:${cls.color}22;color:${cls.color};border:1px solid ${cls.color}44">${esc(cls.name.split(' ')[0])}</span>`
       : '';
+    // Sub line: class (if any), time, repeat. Unclassed tasks show no class text at all.
+    const subParts = [];
+    if (cls) subParts.push(`<i class="task-sub-dot" style="background:${cls.color}"></i>${esc(cls.name)}`);
+    if (t.dueTime) subParts.push(fmtTime(t.dueTime));
+    if (t.repeat) subParts.push(`\u21bb ${REPEAT_LABELS[t.repeat] || t.repeat}`);
+    const subLine = subParts.join(' \u00b7 ');
     const meta = STATUS_META[st];
     div.innerHTML = `
       <div class="tcheck${done ? ' checked' : ''}" onclick="window.dash.toggleTask('${t.id}')" title="Tap to complete &amp; clear"></div>
       <span class="task-main">
         <span class="task-txt" onclick="window.dash.startTaskRename('${t.id}',event)" title="Click to rename">${esc(t.text)}</span>
-        <span class="task-sub">${cls ? `<i class="task-sub-dot" style="background:${cls.color}"></i>${esc(cls.name)}` : '<i class="task-sub-dot none"></i>No class'}${t.dueTime ? ` \u00b7 ${fmtTime(t.dueTime)}` : ''}${t.repeat ? ` \u00b7 \u21bb ${REPEAT_LABELS[t.repeat] || t.repeat}` : ''}</span>
+        ${subLine ? `<span class="task-sub">${subLine}</span>` : ''}
       </span>
       <span class="task-meta">
       <button class="status-pill st-${st}" onclick="window.dash.openStatusMenu('${t.id}',event)" title="Change status">
@@ -1596,7 +1602,7 @@ function openTypeMenu(id, ev) {
   menu.innerHTML = `
     <div class="due-menu-title">Class</div>
     <select class="t-select" id="typeMenuClass">
-      <option value="">No class</option>
+      <option value="">None</option>
       ${classes.map(c => `<option value="${esc(c.id)}"${c.id === t.classId ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}
     </select>
     <div class="due-menu-title">Type</div>
@@ -2622,7 +2628,7 @@ function renderTomorrow() {
   const events = getAllCalendarItems().filter(e => e.date === tKey);
   const items = [
     ...events.map(e => ({ kind: 'event', id: e.id, ek: e._kind, title: (e._kind === 'starred' ? '\u2605 ' : '') + e.label, time: e.start || '', sub: e._kind === 'starred' ? 'Important date' : 'Event', color: 'var(--accent)' })),
-    ...tasks.map(x => { const c = x.classId ? getClass(x.classId) : null; return { kind: 'task', id: x.id, title: x.text, time: x.dueTime || '', sub: c ? c.name : (x.type ? x.type.charAt(0).toUpperCase() + x.type.slice(1) : 'No class'), color: c ? c.color : '#9b8c78' }; }),
+    ...tasks.map(x => { const c = x.classId ? getClass(x.classId) : null; return { kind: 'task', id: x.id, title: x.text, time: x.dueTime || '', sub: c ? c.name : (x.type ? x.type.charAt(0).toUpperCase() + x.type.slice(1) : ''), color: c ? c.color : '#9b8c78' }; }),
   ].sort((p, q) => (p.time ? 0 : 1) - (q.time ? 0 : 1) || p.time.localeCompare(q.time));
   el.innerHTML = `
     <div class="tmr-list">
@@ -2631,7 +2637,7 @@ function renderTomorrow() {
           <div class="tmr-when">${it.time ? fmt12(it.time) : (it.kind === 'event' ? 'All day' : 'Due')}</div>
           <div class="tmr-main">
             <div class="tmr-title">${esc(it.title)}</div>
-            <div class="tmr-sub"><i class="tmr-dot" style="background:${it.color}"></i>${esc(it.sub)}</div>
+            ${it.sub ? `<div class="tmr-sub"><i class="tmr-dot" style="background:${it.color}"></i>${esc(it.sub)}</div>` : ''}
           </div>
           <div class="tmr-act">
             ${it.kind === 'task' ? `<button type="button" class="tmr-btn" title="Mark done" aria-label="Mark done" onclick="window.dash.toggleTask('${it.id}')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>` : ''}
