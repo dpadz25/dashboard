@@ -803,3 +803,23 @@ body.rail-is-collapsed #sideRail:is(:not(:hover):not(:focus-within), .rail-held)
 #sideRail .rail-link { -webkit-user-drag: none; user-select: none; }
 #sideRail .rail-card .rail-link.qdragging { background: var(--rc-card) !important; box-shadow: 0 8px 22px rgba(0,0,0,.3) !important; z-index: 3; cursor: grabbing; }
 body.qdrag-active, body.qdrag-active * { cursor: grabbing !important; user-select: none; }
+
+/* ── HEADER PILLS: text centered in each bubble, clock kept inside the card ──
+   With a header photo, styles.css turns the date into an inline-block, so its text sat at the top
+   of the 40px pill. Every pill is a centered flex row here, the date dot is a drawn circle instead
+   of a font glyph, and the labels trim to cap height so they sit in the optical middle.
+   The right group was 0 0 auto, so it pushed the clock bubble past the card edge; it may shrink
+   now, and the stats columns give up spare width first (equal columns while there is room). */
+:is([data-theme="sky"],[data-theme="forest"]) .header-card .hdr-grp .date-line,
+:is([data-theme="sky"],[data-theme="forest"]) .header-card .hdr-grp-when .hdr-week-btn,
+:is([data-theme="sky"],[data-theme="forest"]) .header-card .hdr-grp-weather .sync-pill,
+:is([data-theme="sky"],[data-theme="forest"]) .header-card .hdr-grp-weather .weather-pill { display: inline-flex !important; align-items: center !important; justify-content: center; line-height: 1 !important; margin: 0 !important; }
+:is([data-theme="sky"],[data-theme="forest"]) .header-card .hdr-grp .date-line { gap: .45rem; }
+:is([data-theme="sky"],[data-theme="forest"]) .header-card .date-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); font-size: 0; line-height: 0; overflow: hidden; }
+:is([data-theme="sky"],[data-theme="forest"]) .header-card :is(.hdr-week-num, .date-line > span:not(.date-dot), #wText) { line-height: 1; text-box: trim-both cap alphabetic; }
+:is([data-theme="sky"],[data-theme="forest"]) .header-card .sync-pill { text-box: trim-both cap alphabetic; }
+@media (min-width: 861px) {
+  :is([data-theme="sky"],[data-theme="forest"]) .header-card .hdr-grp-when { flex: 0 1 auto !important; min-width: auto !important; }
+  :is([data-theme="sky"],[data-theme="forest"]) .header-card .hdr-glance { min-width: min-content; flex: 0 1 300px; grid-auto-columns: minmax(min-content, 1fr); }
+  :is([data-theme="sky"],[data-theme="forest"]) .header-card .hdr-glance .gl em { white-space: nowrap; }
+}
