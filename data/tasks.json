@@ -1,29 +1,9 @@
 [
   {
-    "id": "tow0vyyd",
-    "title": "email values to jayden",
-    "dueDate": "2026-12-16",
-    "category": "General",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
     "id": "h42zjgfx",
     "title": "finalize gift ideas for jo",
     "dueDate": "2026-12-16",
     "category": "General",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "anycllfo",
-    "title": "finish intake form for noah",
-    "dueDate": "2026-12-16",
-    "category": "Practicum",
     "type": "assignment",
     "priority": false,
     "completed": false,
@@ -42,16 +22,6 @@
   {
     "id": "bt5064zh",
     "title": "idarmy session",
-    "dueDate": "2026-12-16",
-    "category": "Practicum",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "c1gvnqor",
-    "title": "inform drk and henry about ed",
     "dueDate": "2026-12-16",
     "category": "Practicum",
     "type": "assignment",
