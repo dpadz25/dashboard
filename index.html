@@ -23,6 +23,64 @@
   <link rel="stylesheet" href="polish.css?v=23">
   <script>/* dark mode before first paint (see polish.js) */try{var m=localStorage.getItem('polishMode');if(m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('x-dark')}catch(e){}</script>
 
+  <!-- Loading screen: painted before anything else, hidden by the script at the end of <body> -->
+  <style>
+    #bootLoader {
+      --bl-bg: linear-gradient(180deg, #0e1220 0%, #1f1a2c 38%, #34202b 76%, #422626 100%);
+      --bl-ink: #fbeede; --bl-soft: rgba(251,238,222,.62); --bl-accent: #e0a57a; --bl-track: rgba(255,255,255,.1);
+      position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center;
+      background: var(--bl-bg); color: var(--bl-ink); overflow: hidden;
+      transition: opacity .6s ease, visibility 0s linear .6s;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      -webkit-user-select: none; user-select: none;
+    }
+    html:not(.x-dark) #bootLoader {
+      --bl-bg: radial-gradient(120% 90% at 50% 30%, #fbf5ea 0%, #efe4d2 60%, #e6d6bf 100%);
+      --bl-ink: #2a211c; --bl-soft: rgba(42,33,28,.6); --bl-accent: #b8643a; --bl-track: rgba(42,33,28,.12);
+    }
+    #bootLoader::before { /* slow warm glow rising behind the name */
+      content: ""; position: absolute; left: 50%; top: 50%; width: 120vmax; height: 120vmax; margin: -60vmax 0 0 -60vmax;
+      background: radial-gradient(closest-side, rgba(224,165,122,.22), rgba(224,165,122,.07) 45%, transparent 70%);
+      animation: bl-glow 2.4s ease-out both; pointer-events: none;
+    }
+    #bootLoader .bl-inner { position: relative; text-align: center; padding: 0 24px; display: flex; flex-direction: column; align-items: center; }
+    #bootLoader .bl-eyebrow {
+      display: flex; align-items: center; gap: 12px; font: 600 11px/1 'DM Sans', -apple-system, sans-serif;
+      letter-spacing: .32em; text-transform: uppercase; color: var(--bl-accent); margin-bottom: 14px;
+      animation: bl-rise .8s cubic-bezier(.2,.7,.2,1) .05s both;
+    }
+    #bootLoader .bl-eyebrow::before, #bootLoader .bl-eyebrow::after { content: ""; width: 26px; height: 1px; background: currentColor; opacity: .7; }
+    #bootLoader .bl-name {
+      font-weight: 600; font-size: clamp(64px, 13vw, 128px); line-height: .95; letter-spacing: -.01em; white-space: nowrap;
+    }
+    #bootLoader .bl-name span { display: inline-block; animation: bl-letter .9s cubic-bezier(.2,.7,.2,1) both; }
+    #bootLoader .bl-name .bl-dot { color: var(--bl-accent); }
+    #bootLoader .bl-tag {
+      font-style: italic; font-weight: 500; font-size: clamp(20px, 3.2vw, 28px); color: var(--bl-soft); margin-top: 12px;
+      animation: bl-rise .9s cubic-bezier(.2,.7,.2,1) .75s both;
+    }
+    #bootLoader .bl-bar { position: relative; width: min(220px, 56vw); height: 2px; margin-top: 34px; border-radius: 2px; background: var(--bl-track); overflow: hidden;
+      animation: bl-fade .6s ease .9s both; }
+    #bootLoader .bl-bar i { position: absolute; inset: 0; width: 100%; border-radius: inherit; background: var(--bl-accent);
+      transform-origin: left; transform: scaleX(.08); transition: transform .5s cubic-bezier(.3,.7,.2,1); }
+    #bootLoader .bl-bar::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%;
+      background: linear-gradient(90deg, transparent, rgba(255,240,220,.75), transparent); animation: bl-shine 1.6s ease-in-out infinite; }
+    #bootLoader .bl-status { margin-top: 14px; min-height: 14px; font: 500 11px/1.2 'DM Sans', -apple-system, sans-serif; letter-spacing: .14em; text-transform: uppercase;
+      color: var(--bl-soft); animation: bl-fade .6s ease 1.1s both; transition: opacity .3s; }
+    #bootLoader.bl-out { opacity: 0; visibility: hidden; pointer-events: none; }
+    #bootLoader.bl-out .bl-inner { transform: translateY(-10px) scale(1.02); transition: transform .6s cubic-bezier(.4,0,.2,1); }
+    html.bl-loading, html.bl-loading body { overflow: hidden !important; }
+    @keyframes bl-letter { from { opacity: 0; transform: translateY(.35em); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+    @keyframes bl-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes bl-fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes bl-glow { from { opacity: 0; transform: translateY(14%) scale(.85); } to { opacity: 1; transform: none; } }
+    @keyframes bl-shine { from { left: -40%; } to { left: 100%; } }
+    @media (prefers-reduced-motion: reduce) {
+      #bootLoader *, #bootLoader::before, #bootLoader .bl-bar::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+    }
+  </style>
+  <script>document.documentElement.classList.add('bl-loading');</script>
+
   <!-- Firebase SDK (cloud sync) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -66,6 +124,63 @@
   </style>
 </head>
 <body>
+
+<!-- ═══ LOADING SCREEN (covers the page until data + sync are ready) ═══ -->
+<div id="bootLoader" role="status" aria-live="polite" aria-label="Loading your dashboard">
+  <div class="bl-inner">
+    <div class="bl-eyebrow" id="blEyebrow">Good morning</div>
+    <div class="bl-name" id="blName" aria-hidden="true"></div>
+    <div class="bl-tag">small steps, every day.</div>
+    <div class="bl-bar"><i id="blBar"></i></div>
+    <div class="bl-status" id="blStatus">Gathering your day</div>
+  </div>
+</div>
+<script>
+/* Loading screen controller. Waits for two things: the dashboard boot
+   (index.html calls bootLoader.done('boot')) and the first cloud sync
+   (firebase-sync.js fires 'dash:sync-settled' after the first pull, or
+   right away when signed out). A hard timeout means it can never stick. */
+(function () {
+  var el = document.getElementById('bootLoader');
+  var h = new Date().getHours();
+  document.getElementById('blEyebrow').textContent = h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 21 ? 'Good evening' : 'Hey night owl';
+  var name = 'Delan';
+  try { name = (JSON.parse(localStorage.getItem('tweaksState') || '{}') || {}).name || name; } catch (e) {}
+  var nm = document.getElementById('blName');
+  (name + '.').split('').forEach(function (ch, i, all) {
+    var s = document.createElement('span');
+    s.textContent = ch === ' ' ? ' ' : ch;
+    if (i === all.length - 1) s.className = 'bl-dot';
+    s.style.animationDelay = (0.15 + i * 0.06) + 's';
+    nm.appendChild(s);
+  });
+
+  var start = Date.now(), MIN = 1100, MAX = 6000, gone = false;
+  var need = { boot: false, sync: !!window.__dashSyncSettled };
+  var bar = document.getElementById('blBar'), status = document.getElementById('blStatus');
+  function progress() {
+    var n = (need.boot ? 1 : 0) + (need.sync ? 1 : 0);
+    bar.style.transform = 'scaleX(' + [0.35, 0.7, 1][n] + ')';
+    status.textContent = !need.sync ? 'Syncing your planner' : !need.boot ? 'Setting the table' : 'Ready';
+  }
+  function hide() {
+    if (gone) return; gone = true;
+    bar.style.transform = 'scaleX(1)';
+    el.classList.add('bl-out');
+    document.documentElement.classList.remove('bl-loading');
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 700);
+  }
+  function check() {
+    progress();
+    if (need.boot && need.sync) setTimeout(hide, Math.max(0, MIN - (Date.now() - start)));
+  }
+  window.bootLoader = { done: function (what) { need[what] = true; check(); }, hide: hide };
+  window.addEventListener('dash:sync-settled', function () { need.sync = true; check(); });
+  setTimeout(progress, 300);
+  setTimeout(hide, MAX);
+  el.addEventListener('click', function () { if (Date.now() - start > 2500) hide(); });
+})();
+</script>
 
 <!-- ═══ LEFT SIDE RAIL (Quick Links) ════════════════════════ -->
 <aside class="side-rail" id="sideRail" data-section="quicklinks" aria-label="Spaces and quick links">
@@ -714,7 +829,7 @@
   </div>
 </div>
 
-<script src="firebase-sync.js?v=13"></script>
+<script src="firebase-sync.js?v=14"></script>
 <script src="icons.js?v=2"></script>
 <script src="dashboard.js?v=57"></script>
 <script src="extras.js?v=35"></script>
@@ -739,7 +854,8 @@
     window.dash.boot(); window.blocks.boot(); window.widgets.boot();
     if (window.stickers) window.stickers.boot();
     if (window.daystrip) window.daystrip.render();
-  })();
+  })().catch(function (e) { console.error('[boot]', e); })
+    .then(function () { if (window.bootLoader) window.bootLoader.done('boot'); });
 </script>
 
 </body>

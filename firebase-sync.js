@@ -285,10 +285,25 @@
   /* ══════════════════════════════════════════════════════════════
      INIT
      ══════════════════════════════════════════════════════════════ */
+  // Tell the loading screen (index.html) that the first sync is done, or
+  // that there's nothing to wait for. Only fires once per page load.
+  function settled() {
+    if (window.__dashSyncSettled) return;
+    window.__dashSyncSettled = true;
+    try { window.dispatchEvent(new Event('dash:sync-settled')); } catch (e) {}
+  }
+
   function init() {
+    if (typeof firebase === 'undefined') {
+      // SDK didn't load (offline / blocked): run local-only, don't hold the loader.
+      console.warn('[sync] Firebase SDK not loaded. Running local-only for now.');
+      settled();
+      return;
+    }
     if (FIREBASE_CONFIG.apiKey === 'PASTE_YOUR_API_KEY') {
       console.log('[sync] Firebase not configured. Dashboard runs in local-only mode.');
       renderSyncUI();
+      settled();
       return;
     }
     firebase.initializeApp(FIREBASE_CONFIG);
@@ -316,6 +331,7 @@
     } else {
       if (unsub) { unsub(); unsub = null; }
       ready = false;
+      settled();
     }
   }
 
@@ -364,7 +380,8 @@
       clearSyncError();
       flushPending(); // send any edits made while the pull was in flight
       listen();       // start real-time listener
-    }).catch(function (e) { syncError('pull', e); });
+      settled();
+    }).catch(function (e) { syncError('pull', e); settled(); });
   }
 
   // Push queued early writes now that sync is ready. Push the CURRENT
