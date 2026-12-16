@@ -342,6 +342,17 @@ function renderPanel() {
       </div>
 
       <div class="tweak-section">
+        <div class="tweak-section-title">Loading screen</div>
+        <div class="theme-grid">
+          ${[['theme','Match theme'],['sky','Sky'],['forest','Forest'],['off','Off']].map(([v, label]) => `
+            <button class="theme-swatch ${(state.loaderStyle || 'theme') === v ? 'active' : ''}" onclick="window.tweaks.set('loaderStyle','${v}')">
+              <div class="theme-swatch-name">${label}</div>
+            </button>`).join('')}
+        </div>
+        <button class="btn-ghost" style="margin-top:0.6rem;font-size:0.75rem;padding:0.35rem 0.8rem" onclick="window.bootLoader && window.bootLoader.preview()">Preview</button>
+      </div>
+
+      <div class="tweak-section">
         <div class="tweak-section-title">Page width</div>
         <div class="theme-grid">
           <button class="theme-swatch ${(window.polish && window.polish.isWide()) ? '' : 'active'}" onclick="window.polish && window.polish.setWide(false)">
