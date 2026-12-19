@@ -586,6 +586,18 @@ async function showPersistStatus() {
   el.textContent = ok
     ? 'Protected: the browser will not auto-delete photos on this device.'
     : 'Not protected yet. Bookmark or install the dashboard, and keep a backup file.';
+  // Quick saved-data size check (Safari stops saving anything past ~5 MB).
+  let total = 0, top = '', topSize = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i), n = k.length + (localStorage.getItem(k) || '').length;
+      total += n; if (n > topSize) { topSize = n; top = k; }
+    }
+  } catch (e) {}
+  const mb = (n) => (n * 2 / 1048576).toFixed(1);
+  const full = window.firebaseSync && window.firebaseSync.storageFull && window.firebaseSync.storageFull();
+  el.textContent += ` Saved data: ${mb(total)} MB of about 5 MB` + (top ? ` (largest: ${top}, ${mb(topSize)} MB).` : '.') +
+    (full ? ' Storage is full: changes are not being saved on this device.' : '');
 }
 
 async function exportLooks() {

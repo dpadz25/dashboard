@@ -175,7 +175,9 @@ const dashStore = (function () {
     } catch (e) { return false; }
   })();
   function entries() { return Array.from(cache.entries()); }
-  return { ready, persisted, getCached, set, del, clearAll, entries };
+  // Like set(), but rejects if IndexedDB didn't take it (for moving data out of localStorage).
+  async function setStrict(key, val) { await rawSet(key, val); cache.set(key, val); }
+  return { ready, persisted, getCached, set, setStrict, del, clearAll, entries };
 })();
 window.dashStore = dashStore;
 
@@ -3587,7 +3589,7 @@ function renderCurrently() {
   wrap.innerHTML = `
     <div class="cf">
       <div class="cf-cover" onclick="window.dash.pickCurImage()" title="Change cover">
-        ${item.img ? `<img src="${item.img}" alt="">` : `<span>Add<br>cover</span>`}
+        ${coverOf(item) ? `<img src="${coverOf(item)}" alt="">` : `<span>Add<br>cover</span>`}
       </div>
       <div class="cf-body">
         <div class="cf-tag">${meta.tag} · ${curIdx + 1} of ${items.length}${p.done ? '<span class="cf-badge">Finished</span>' : ''}</div>
@@ -3747,9 +3749,12 @@ function pickCurImage() {
       const all = getCurrentlyAll();
       const item = curVisible(all)[curIdx];
       if (!item) return;
-      item.img = dataUrl;
-      saveCurrentlyAll(all);
-      renderCurrently();
+      // Covers live in IndexedDB (see migrateCovers), not in localStorage.
+      if (!item.id) { item.img = dataUrl; saveCurrentlyAll(all); renderCurrently(); return; }
+      dashStore.set('cover:' + item.id, dataUrl).then(() => {
+        if (item.img) { delete item.img; saveCurrentlyAll(all); }
+        renderCurrently();
+      });
     });
   };
   input.click();
@@ -3874,6 +3879,37 @@ function shrinkDataUrl(dataUrl, maxDim) {
     img.src = dataUrl;
   });
 }
+// Cover art used to be saved inside the 'currently' lists in localStorage.
+// A few 1400px covers fill Safari's ~5 MB localStorage quota, and after that
+// EVERY save on the device fails silently (settings, dark mode, tasks: they
+// look changed, then revert on the next open). Covers now live in IndexedDB
+// under 'cover:<id>'; this moves any old ones out on each load.
+function coverOf(item) {
+  if (!item) return '';
+  return (item.id && dashStore.getCached('cover:' + item.id)) || item.img || '';
+}
+async function migrateCovers() {
+  try { await dashStore.ready; } catch (e) { return; }
+  const moveAll = async (list) => {
+    let moved = false;
+    for (const it of list) {
+      if (!it || !it.id || !it.img) continue;
+      try { await dashStore.setStrict('cover:' + it.id, it.img); } catch (e) { continue; }
+      delete it.img; moved = true;
+    }
+    return moved;
+  };
+  const cur = load('currently', null);
+  if (cur && typeof cur === 'object') {
+    let moved = false;
+    for (const k of Object.keys(cur)) if (Array.isArray(cur[k]) && await moveAll(cur[k])) moved = true;
+    if (moved) save('currently', cur);
+  }
+  const arch = load('currentlyArchive', null);
+  if (Array.isArray(arch) && await moveAll(arch)) save('currentlyArchive', arch);
+}
+migrateCovers();
+
 // One time per device: shrink photos saved before the caps existed. Runs a few
 // seconds after load, one photo at a time, so it never slows the first paint.
 async function shrinkStoredImages() {
@@ -3911,7 +3947,7 @@ function whenDecoded(ms) {
   if (!jobs.length) return Promise.resolve();
   return Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, ms || 1500))]);
 }
-window.dashImg = { compressImage, cssUrl, whenDecoded };
+window.dashImg = { compressImage, cssUrl, whenDecoded, cover: coverOf };
 
 // ─── PER-CARD BACKGROUNDS ─────────────────────────────────────
 /* Each .card with [data-card-id] gets its own optional bg image,
