@@ -33,8 +33,10 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 const PAST_DAYS = 1;      // keep yesterday so "today" is never cut short
-const FUTURE_DAYS = 60;   // how far ahead the agenda can see
-const MAX_EVENTS = 800;   // keeps the doc far below Firestore's 1MB cap
+const FUTURE_DAYS = 400;  // how far ahead the agenda can see (was 60, which
+                          // hid anything past ~2 months, e.g. February events)
+const MAX_EVENTS = 3000;  // soonest events win if a calendar has more
+const MAX_DOC_BYTES = 900000; // Firestore docs cap at 1MB
 const MAX_SPAN_DAYS = 14; // a multi-day event shows on at most this many days
 
 /* ── Helpers ─────────────────────────────────────────────────── */
@@ -267,6 +269,8 @@ async function main() {
     if (!e || seen.has(e.id) || e.date < fromKey) return false;
     seen.add(e.id); return true;
   })).slice(0, MAX_EVENTS);
+  // Stay under Firestore's doc size limit by dropping the furthest-out events.
+  while (final.length && JSON.stringify(final).length > MAX_DOC_BYTES) final.splice(Math.floor(final.length * 0.9));
 
   const same = JSON.stringify(final) === JSON.stringify(prevEvents) &&
                JSON.stringify(errors) === JSON.stringify(prev.errors || []);
@@ -278,7 +282,8 @@ async function main() {
       d: JSON.stringify(payload),
       t: admin.firestore.FieldValue.serverTimestamp(),
     });
-    console.log(`Wrote ${final.length} calendar events.`);
+    const last = final.length ? final[final.length - 1].date : 'none';
+    console.log(`Wrote ${final.length} calendar events (through ${last}).`);
   }
   errors.forEach((e) => console.warn(e));
   // Fail the run loudly only if every configured source failed.
