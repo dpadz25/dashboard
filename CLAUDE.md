@@ -42,6 +42,9 @@ Plain HTML/CSS/JS, no build step.
   is ignored and the local value re-sent (the "Tweaks setting didn't stay
   on the phone" bug). tweaks.js keeps settings in memory, so `rerender()`
   calls `window.tweaks.reload()` to pick up remote changes.
+- localStorage writes go through `safeSet` in firebase-sync.js: on a quota
+  error it clears rebuildable caches and retries, else shows a banner and
+  still sends synced keys to the cloud from memory. Tweaks shows saved-data size.
 
 ## Modules (script files)
 - `dashboard.js` — core widgets (planner, agenda, dates, goals, habits,
@@ -99,8 +102,11 @@ Plain HTML/CSS/JS, no build step.
 - `lifeItems`, `shoppingItems` — simple arrays
 - `currently` — {reading: [], watching: [], playing: []}, entries
   {id, title, sub, img, progress, status?} where status 'queued' hides an
-  entry from the widget carousel; `currentlyArchive` — finished entries
-  (cover `img` is stripped before upload, stays device-local)
+  entry from the widget carousel; `currentlyArchive` — finished entries.
+  Covers live in IndexedDB as `cover:<id>` (device-local, read via
+  `dashImg.cover(item)`); old inline `img` data URLs are moved there on load
+  (`migrateCovers`), because they filled Safari's ~5 MB localStorage and then
+  every save on the phone failed silently.
 - `todayLayout` — {order: [sectionId], hidden: [sectionId], density: 'cozy'|'compact'}, set from the
   Customize sheet in today.js. Section ids: strip, focus, due, rhythm, habits, dailies, events, people,
   goals. Plain object, last-write-wins (not in ID_ARRAY_KEYS/BUCKET_KEYS on purpose).
