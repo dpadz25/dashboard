@@ -782,3 +782,14 @@ html, body, .blocks, .blocks > .block { overflow-anchor: none; }
   scrollbar-color: var(--border) transparent;
 }
 .block[data-card-id="agenda"]:is(.block--fixed, .block--mscale) #agenda-tomorrow .tmr-add { flex: 0 0 auto; }
+
+/* Rows inside the pinned-header lists must keep their natural height.
+   The lists are flex columns, and once the list got a fixed height the
+   rows were allowed to shrink (task rows have an explicit min-height, so
+   flex could squash them down to it), which cut text off and made rows
+   overlap on the phone. Same guard for the Agenda lists. */
+.block:is(.block--fixed, .block--mscale) > .block-scale > :is(.task-list, .life-list, .shopping-list) > *,
+.block[data-card-id="agenda"]:is(.block--fixed, .block--mscale) .agenda-body > div > *,
+.block[data-card-id="agenda"]:is(.block--fixed, .block--mscale) .tmr-list > * {
+  flex-shrink: 0;
+}

@@ -376,6 +376,7 @@
         });
         rerender();
       }
+      lastServerAt = Date.now();
       ready = true;
       clearSyncError();
       flushPending(); // send any edits made while the pull was in flight
@@ -574,9 +575,10 @@
      localStorage + re-renders the dashboard automatically.
      ══════════════════════════════════════════════════════════════ */
   function listen() {
-    if (unsub) unsub();
+    if (unsub) { try { unsub(); } catch (e) {} }
     unsub = userCol().onSnapshot(function (snap) {
       if (!ready) return;
+      if (snap.metadata && !snap.metadata.fromCache) lastServerAt = Date.now();
       var changed = false;
       snap.docChanges().forEach(function (ch) {
         if (ch.type === 'removed') return;
@@ -596,6 +598,84 @@
       clearSyncError();
     }, function (err) { syncError('listen', err); });
   }
+
+  /* ══════════════════════════════════════════════════════════════
+     CATCH UP ON RESUME
+     The iPhone home-screen app is usually resumed from the background,
+     not reloaded. While it sleeps, iOS drops the live Firestore
+     connection, and WebKit often breaks the IndexedDB connection that
+     Firestore's offline cache runs on. The listener then never fires
+     again and the app keeps showing old data while the pill still says
+     "Synced" (the "8 tasks overdue on the phone" bug). So whenever the
+     app comes back to the front, and every few minutes while it is
+     open, ask the SERVER for the current data, merge it in, and restart
+     the listener. If Firestore can't answer at all while the device is
+     online, the SDK is stuck, and only a page reload fixes that.
+     ══════════════════════════════════════════════════════════════ */
+  var lastServerAt = 0;          // last time we know we had fresh server data
+  var resyncing = false, lastResyncAt = 0;
+  var RESYNC_MIN_GAP = 4000;     // don't stack catch-ups on rapid focus events
+  var RESYNC_TIMEOUT = 10000;    // a healthy server read takes well under this
+  var RESYNC_EVERY   = 5 * 60 * 1000;
+
+  function withTimeout(promise, ms) {
+    return new Promise(function (resolve, reject) {
+      var t = setTimeout(function () { reject(new Error('timeout')); }, ms);
+      promise.then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+    });
+  }
+
+  function resync(reason) {
+    if (!ready || !db || !user || resyncing || document.hidden) return;
+    if (Date.now() - lastResyncAt < RESYNC_MIN_GAP) return;
+    resyncing = true; lastResyncAt = Date.now();
+    // Send anything this device still has queued first, so the server
+    // copy we read back already includes it.
+    if (queuedPush.size) flushQueuedPushes();
+    var req;
+    try { req = userCol().get({ source: 'server' }); }
+    catch (e) { req = Promise.reject(e); }   // SDK in a failed state throws right away
+    withTimeout(req, RESYNC_TIMEOUT).then(function (snap) {
+      resyncing = false;
+      lastServerAt = Date.now();
+      var changed = false;
+      snap.forEach(function (doc) {
+        var key = doc.id;
+        if (!isMergeKey(key) && (recentWrites.has(key) || queuedPush.has(key))) return;
+        var data = doc.data();
+        if (data.d === undefined) return;
+        if (applyRemote(key, data.d, parseJSON(data.x))) changed = true;
+      });
+      if (changed) rerender();
+      clearSyncError();
+      listen();   // revive the live listener in case it died in the background
+    }).catch(function (e) {
+      resyncing = false;
+      console.warn('[sync] catch-up (' + reason + ') failed', e);
+      if (navigator.onLine === false) return;   // really offline: wait for 'online'
+      stuckReload(e);
+    });
+  }
+
+  // Firestore answered nothing while the device is online. Reload once
+  // (not more than every 2 minutes, so a real outage can't loop), after
+  // the queued writes were handed to Firestore above.
+  function stuckReload(e) {
+    var last = +(sessionStorage.getItem('syncStuckReloadAt') || 0);
+    if (Date.now() - last < 2 * 60 * 1000) { syncError('catch-up', e); return; }
+    var a = document.activeElement;
+    if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { syncError('catch-up', e); return; }
+    try { sessionStorage.setItem('syncStuckReloadAt', String(Date.now())); } catch (_) {}
+    setTimeout(function () { location.reload(); }, 300);
+  }
+
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) resync('visible'); });
+  window.addEventListener('pageshow', function (ev) { if (ev.persisted) resync('pageshow'); });
+  window.addEventListener('focus', function () { resync('focus'); });
+  window.addEventListener('online', function () { resync('online'); });
+  setInterval(function () {
+    if (Date.now() - lastServerAt > RESYNC_EVERY) resync('interval');
+  }, 60 * 1000);
 
   /* ══════════════════════════════════════════════════════════════
      INTERCEPT localStorage
@@ -681,7 +761,7 @@
   }
 
   /* ── Boot ──────────────────────────────────────────────────── */
-  window.firebaseSync = { init: init, signIn: signIn, signOut: signOut };
+  window.firebaseSync = { init: init, signIn: signIn, signOut: signOut, resync: resync };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
