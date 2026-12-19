@@ -368,13 +368,46 @@
     user = u;
     renderSyncUI();
     if (u) {
+      try { _setItem('__syncEverSignedIn', '1'); } catch (_) {}
+      hideSignedOutBanner();
       pull();       // signed in: download cloud data
     } else {
       if (unsub) { unsub(); unsub = null; }
       ready = false;
       settled();
+      showSignedOutBanner();
     }
   }
+
+  // Signed out = this device doesn't sync at all (no calendar updates,
+  // settings never reach other devices). The small header pill was easy to
+  // miss, so a signed-out device with data on it gets a clear banner.
+  function showSignedOutBanner() {
+    if (!document.body) { document.addEventListener('DOMContentLoaded', showSignedOutBanner); return; }
+    if (user || document.getElementById('signedOutBanner')) return;
+    var hasData = _rawGetItem('__syncEverSignedIn') || _rawGetItem('plannerTasks') || _rawGetItem('tweaksState');
+    if (!hasData) return;
+    var b = document.createElement('div');
+    b.id = 'signedOutBanner';
+    b.style.cssText =
+      'position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:9999;' +
+      'display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:999px;max-width:94vw;white-space:nowrap;' +
+      'font:500 13px/1.3 var(--font-b,sans-serif);color:#fff;background:rgba(180,83,9,0.95);box-shadow:0 4px 16px rgba(0,0,0,0.3);';
+    var t = document.createElement('span');
+    t.textContent = 'Not signed in, not syncing';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Sign in';
+    btn.style.cssText = 'border:0;border-radius:999px;padding:6px 12px;font:600 13px/1 var(--font-b,sans-serif);background:#fff;color:#7c2d12;cursor:pointer;';
+    btn.onclick = signIn;
+    var x = document.createElement('button');
+    x.type = 'button'; x.textContent = '\u00d7'; x.setAttribute('aria-label', 'Dismiss');
+    x.style.cssText = 'border:0;background:none;color:#fff;font-size:18px;line-height:1;padding:0 6px;cursor:pointer;';
+    x.onclick = function () { b.remove(); };
+    b.appendChild(t); b.appendChild(btn); b.appendChild(x);
+    document.body.appendChild(b);
+  }
+  function hideSignedOutBanner() { var b = document.getElementById('signedOutBanner'); if (b) b.remove(); }
 
   /* ══════════════════════════════════════════════════════════════
      AUTH (Google sign-in)
@@ -924,6 +957,7 @@
     var probeBack = _rawGetItem('__syncProbe');
     out.push('page: ' + ((document.querySelector('script[src*="firebase-sync.js"]') || {}).src || '').split('?')[1]);
     out.push('standalone app: ' + (!!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches))));
+    out.push('ever signed in here: ' + !!_rawGetItem('__syncEverSignedIn'));
     out.push('signed in: ' + !!user + ', first pull done: ' + ready + ', online: ' + navigator.onLine);
     out.push('offline cache: ' + (persistenceOn ? 'on' : 'off (server was unreachable)'));
     out.push('last error: ' + (lastError ? lastError.where + ' ' + lastError.code + ' ' + lastError.msg : 'none'));
