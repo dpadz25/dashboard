@@ -342,11 +342,23 @@
     // while iOS Safari suspends the tab) are stored on-device and sent
     // automatically next time the page is online — instead of being lost.
     // This is the main fix for phone edits never reaching other devices.
-    try {
-      db.enablePersistence({ synchronizeTabs: true }).catch(function (e) {
-        console.warn('[sync] persistence unavailable (still works online):', e && e.code);
-      });
-    } catch (e) { /* very old browser — sync still works online */ }
+    // On iPhone, WebKit can wedge the IndexedDB that this cache runs on, and
+    // then Firestore only ever serves the old cached copy (the phone stuck on
+    // yesterday's calendar, settings snapping back to old values). After a
+    // device fails to reach the server (see stuckReload), it runs without the
+    // cache for a few days; localStorage already keeps all the data.
+    var noPersist = +(_rawGetItem(NO_PERSIST_KEY) || 0);
+    if (noPersist && Date.now() - noPersist < NO_PERSIST_FOR) {
+      persistenceOn = false;
+      console.warn('[sync] running without the Firestore offline cache on this device');
+    } else {
+      try {
+        db.enablePersistence({ synchronizeTabs: true }).catch(function (e) {
+          persistenceOn = false;
+          console.warn('[sync] persistence unavailable (still works online):', e && e.code);
+        });
+      } catch (e) { persistenceOn = false; /* very old browser — sync still works online */ }
+    }
 
     // Watch for sign-in / sign-out
     firebase.auth().onAuthStateChanged(onAuth);
@@ -388,30 +400,57 @@
      PULL  (Firestore → localStorage)
      Download all cloud data when you sign in.
      ══════════════════════════════════════════════════════════════ */
+  // Apply a whole-collection snapshot. Each doc is applied on its own, so
+  // one bad doc can't stop the rest. A snapshot from the on-device cache
+  // (not the server) may be days old: it can still add to list keys
+  // (merged item by item), but never replaces a whole-value key such as
+  // tweaksState that this device already has.
+  function applySnap(snap, fromServer) {
+    var changed = false;
+    snap.forEach(function (doc) {
+      try {
+        var key = doc.id, data = doc.data();
+        if (!data || data.d === undefined) return;
+        if (!fromServer && !isMergeKey(key) && _getItem(key) !== null) return;
+        if (ready && !isMergeKey(key) && (recentWrites.has(key) || queuedPush.has(key))) return;
+        if (applyRemote(key, data.d, parseJSON(data.x), data.t)) changed = true;
+      } catch (e) { console.warn('[sync] could not apply', doc.id, e); }
+    });
+    return changed;
+  }
+
+  function finishFirstPull() {
+    if (ready) return;
+    ready = true;
+    flushPending(); // send any edits made while the pull was in flight
+    listen();       // start real-time listener
+    settled();
+  }
+
+  // Ask the SERVER (not the cache) with a time limit. The old plain get()
+  // could hang forever, or quietly answer from a stale cache, on a phone
+  // whose Firestore connection was stuck: sync then never started, and the
+  // stale cloud copy overwrote newer settings on every open.
+  var PULL_TIMEOUT = 12000;
   function pull() {
-    userCol().get().then(function (snap) {
-      if (snap.empty) {
-        // First time signing in: push your existing local data to the cloud
-        pushAll();
-      } else {
-        // Cloud has data: merge it into localStorage. Keys the user edited
-        // on THIS device while the page was loading get merged too (the
-        // old code skipped them and then pushed the stale local copy up,
-        // clobbering the other device's edits — the main reason phone
-        // edits kept vanishing).
-        snap.forEach(function (doc) {
-          var data = doc.data();
-          applyRemote(doc.id, data.d, parseJSON(data.x), data.t);
-        });
-        rerender();
-      }
+    var req;
+    try { req = userCol().get({ source: 'server' }); } catch (e) { req = Promise.reject(e); }
+    withTimeout(req, PULL_TIMEOUT).then(function (snap) {
+      if (snap.empty) pushAll();          // first sign-in: upload this device's data
+      else if (applySnap(snap, true)) rerender();
       lastServerAt = Date.now();
-      ready = true;
       clearSyncError();
-      flushPending(); // send any edits made while the pull was in flight
-      listen();       // start real-time listener
-      settled();
-    }).catch(function (e) { syncError('pull', e); settled(); });
+      finishFirstPull();
+    }).catch(function (e) {
+      syncError('pull', e);
+      if (navigator.onLine !== false) markStuck();
+      // Carry on from the cache so the device still works (and later
+      // edits still queue up); resync keeps trying the server.
+      var c;
+      try { c = userCol().get({ source: 'cache' }); } catch (x) { c = Promise.reject(x); }
+      withTimeout(c, 3000).then(function (snap) { if (applySnap(snap, false)) rerender(); }, function () {})
+        .then(finishFirstPull);
+    });
   }
 
   // Push queued early writes now that sync is ready. Push the CURRENT
@@ -630,10 +669,12 @@
     unsub = userCol().onSnapshot(function (snap) {
       if (!ready) return;
       if (snap.metadata && !snap.metadata.fromCache) lastServerAt = Date.now();
-      var changed = false;
+      var changed = false, fromCache = !!(snap.metadata && snap.metadata.fromCache);
       snap.docChanges().forEach(function (ch) {
         if (ch.type === 'removed') return;
         var key = ch.doc.id;
+        // Cached (possibly days old) copies never replace a whole-value key.
+        if (fromCache && !isMergeKey(key) && _getItem(key) !== null) return;
         // Skip echoes of our own writes (within 3 seconds). Merged keys
         // don't need this guard — re-merging identical data is a no-op —
         // and skipping them could swallow a genuine edit from another
@@ -641,9 +682,11 @@
         // A non-merged key with a local change still waiting to upload keeps
         // the local value; it goes up when the queue flushes.
         if (!isMergeKey(key) && (recentWrites.has(key) || queuedPush.has(key))) return;
-        var data = ch.doc.data();
-        if (data.d === undefined) return;
-        if (applyRemote(key, data.d, parseJSON(data.x), data.t)) changed = true;
+        try {
+          var data = ch.doc.data();
+          if (data.d === undefined) return;
+          if (applyRemote(key, data.d, parseJSON(data.x), data.t)) changed = true;
+        } catch (e) { console.warn('[sync] could not apply', key, e); }
       });
       if (changed) rerender();
       clearSyncError();
@@ -664,6 +707,8 @@
      online, the SDK is stuck, and only a page reload fixes that.
      ══════════════════════════════════════════════════════════════ */
   var lastServerAt = 0;          // last time we know we had fresh server data
+  var persistenceOn = true;
+  var NO_PERSIST_KEY = '__syncNoCache', NO_PERSIST_FOR = 3 * 24 * 60 * 60 * 1000;
   var resyncing = false, lastResyncAt = 0;
   var RESYNC_MIN_GAP = 4000;     // don't stack catch-ups on rapid focus events
   var RESYNC_TIMEOUT = 10000;    // a healthy server read takes well under this
@@ -677,7 +722,7 @@
   }
 
   function resync(reason) {
-    if (!ready || !db || !user || resyncing || document.hidden) return;
+    if (!db || !user || resyncing || document.hidden) return;
     if (Date.now() - lastResyncAt < RESYNC_MIN_GAP) return;
     resyncing = true; lastResyncAt = Date.now();
     // Send anything this device still has queued first, so the server
@@ -689,16 +734,9 @@
     withTimeout(req, RESYNC_TIMEOUT).then(function (snap) {
       resyncing = false;
       lastServerAt = Date.now();
-      var changed = false;
-      snap.forEach(function (doc) {
-        var key = doc.id;
-        if (!isMergeKey(key) && (recentWrites.has(key) || queuedPush.has(key))) return;
-        var data = doc.data();
-        if (data.d === undefined) return;
-        if (applyRemote(key, data.d, parseJSON(data.x), data.t)) changed = true;
-      });
-      if (changed) rerender();
+      if (applySnap(snap, true)) rerender();
       clearSyncError();
+      if (!ready) { finishFirstPull(); return; }   // first pull never finished: this one counts
       listen();   // revive the live listener in case it died in the background
     }).catch(function (e) {
       resyncing = false;
@@ -711,7 +749,14 @@
   // Firestore answered nothing while the device is online. Reload once
   // (not more than every 2 minutes, so a real outage can't loop), after
   // the queued writes were handed to Firestore above.
+  // Remember that this device couldn't reach the server, so the next load
+  // runs without the (possibly wedged) Firestore offline cache.
+  function markStuck() {
+    if (!persistenceOn) return;
+    try { _setItem(NO_PERSIST_KEY, String(Date.now())); } catch (_) {}
+  }
   function stuckReload(e) {
+    markStuck();
     var last = +(sessionStorage.getItem('syncStuckReloadAt') || 0);
     if (Date.now() - last < 2 * 60 * 1000) { syncError('catch-up', e); return; }
     var a = document.activeElement;
@@ -880,6 +925,7 @@
     out.push('page: ' + ((document.querySelector('script[src*="firebase-sync.js"]') || {}).src || '').split('?')[1]);
     out.push('standalone app: ' + (!!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches))));
     out.push('signed in: ' + !!user + ', first pull done: ' + ready + ', online: ' + navigator.onLine);
+    out.push('offline cache: ' + (persistenceOn ? 'on' : 'off (server was unreachable)'));
     out.push('last error: ' + (lastError ? lastError.where + ' ' + lastError.code + ' ' + lastError.msg : 'none'));
     out.push('last fresh server data: ' + fmtT(lastServerAt));
     out.push('queued: ' + queuedPush.size + ', waiting for first pull: ' + pendingWrites.size + ', unsent edits: ' + Object.keys(getEdits()).join(',') );
