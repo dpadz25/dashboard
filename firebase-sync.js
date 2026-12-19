@@ -527,7 +527,7 @@
   // first change), and anything queued is sent right away when the app goes
   // to the background. The CURRENT local value is sent, so nothing typed in
   // between is lost.
-  var PUSH_DELAY = 1000, PUSH_MAX_WAIT = 4000;
+  var PUSH_DELAY = 1000, PUSH_MAX_WAIT = 4000, PUSH_DELAY_SETTINGS = 250;
   var queuedPush = new Set(), pushTimer = null, pushFirstAt = 0;
   function pushOne(key, raw) {
     if (!SYNCED_KEYS.has(key)) return;
@@ -538,7 +538,12 @@
     if (!queuedPush.size) pushFirstAt = Date.now();
     queuedPush.add(key);
     clearTimeout(pushTimer);
-    var wait = Math.max(0, Math.min(PUSH_DELAY, pushFirstAt + PUSH_MAX_WAIT - Date.now()));
+    // Settings (non-merged keys) go up almost right away: people often
+    // close the iPhone app a moment after flipping a setting, and a write
+    // still waiting in the queue then never reaches the cloud.
+    var delay = PUSH_DELAY;
+    queuedPush.forEach(function (k) { if (!isMergeKey(k)) delay = Math.min(delay, PUSH_DELAY_SETTINGS); });
+    var wait = Math.max(0, Math.min(delay, pushFirstAt + PUSH_MAX_WAIT - Date.now()));
     pushTimer = setTimeout(flushQueuedPushes, wait);
   }
   function flushQueuedPushes() {
@@ -729,7 +734,9 @@
     // For merged keys: stamp modified times on changed items and record
     // tombstones for items that just got deleted, before storing.
     if (isMergeKey(key)) value = stampAndTrack(key, _getItem(key), value);
-    else if (SYNCED_KEYS.has(key) && _getItem(key) !== value) setEdit(key, Date.now());
+    // Only after the first cloud pull: startup code writes defaults while the
+    // page loads, and those must not beat the real cloud copy.
+    else if (ready && SYNCED_KEYS.has(key) && _getItem(key) !== value) setEdit(key, Date.now());
     _setItem(key, value);      // save locally as normal
     pushOne(key, value);       // also push to cloud
   };
