@@ -555,6 +555,8 @@ function renderPanel() {
         <button class="tweak-upload-btn" onclick="window.tweaks.exportLooks()">Save backup file</button>
         <button class="tweak-upload-btn" style="margin-top:0.4rem" onclick="document.getElementById('tweakImportLooks').click()">Restore from backup file</button>
         <input type="file" id="tweakImportLooks" accept=".json,application/json" style="display:none" onchange="window.tweaks.importLooks(this.files[0]);this.value=''"/>
+        <button class="tweak-upload-btn" style="margin-top:0.4rem" onclick="window.tweaks.syncCheck()">Run sync check</button>
+        <pre id="tweakSyncCheck" style="display:none;white-space:pre-wrap;font-size:0.68rem;line-height:1.35;margin:0.45rem 0 0;user-select:text;-webkit-user-select:text"></pre>
       </div>
 
       <div class="tweak-section">
@@ -598,6 +600,15 @@ async function showPersistStatus() {
   const full = window.firebaseSync && window.firebaseSync.storageFull && window.firebaseSync.storageFull();
   el.textContent += ` Saved data: ${mb(total)} MB of about 5 MB` + (top ? ` (largest: ${top}, ${mb(topSize)} MB).` : '.') +
     (full ? ' Storage is full: changes are not being saved on this device.' : '');
+}
+
+async function syncCheck() {
+  const el = $('tweakSyncCheck');
+  if (!el) return;
+  el.style.display = '';
+  el.textContent = 'Checking…';
+  try { el.textContent = window.firebaseSync && window.firebaseSync.check ? await window.firebaseSync.check() : 'sync not loaded'; }
+  catch (e) { el.textContent = 'check failed: ' + (e && e.message); }
 }
 
 async function exportLooks() {
@@ -686,7 +697,7 @@ window.addEventListener('message', e => {
   if (d.type === '__deactivate_edit_mode') close();
 });
 
-window.tweaks = { open, close, set: setKey, setLive, setMany, setQuiet, getState: () => state, reload, resetData, uploadPageBg, uploadHeaderBg, clearPageBg, clearHeaderBg, uploadRailBg, clearRailBg, resetPageBgPosition, resetRailBgPosition, exportLooks, importLooks, refresh: renderPanel };
+window.tweaks = { open, close, set: setKey, setLive, setMany, setQuiet, getState: () => state, reload, syncCheck, resetData, uploadPageBg, uploadHeaderBg, clearPageBg, clearHeaderBg, uploadRailBg, clearRailBg, resetPageBgPosition, resetRailBgPosition, exportLooks, importLooks, refresh: renderPanel };
 
 // dashboard.js shrank oversized saved photos: pick up the smaller page photo.
 window.addEventListener('dash:images-shrunk', () => {

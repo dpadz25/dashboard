@@ -869,7 +869,41 @@
   }
 
   /* ── Boot ──────────────────────────────────────────────────── */
-  window.firebaseSync = { init: init, signIn: signIn, signOut: signOut, resync: resync, storageFull: function () { return storageIsFull; } };
+  // Sync check (Tweaks > "Run sync check"): a plain-text report of what this
+  // device's sync is doing, for debugging on a phone without dev tools.
+  function fmtT(ms) { if (!ms) return 'never'; var d = new Date(ms); return d.toLocaleString(); }
+  function check() {
+    var out = [], local = parseJSON(_getItem('tweaksState')) || {};
+    var prevProbe = _rawGetItem('__syncProbe');
+    try { _setItem('__syncProbe', String(Date.now())); } catch (e) { out.push('probe write FAILED: ' + (e && e.name)); }
+    var probeBack = _rawGetItem('__syncProbe');
+    out.push('page: ' + ((document.querySelector('script[src*="firebase-sync.js"]') || {}).src || '').split('?')[1]);
+    out.push('standalone app: ' + (!!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches))));
+    out.push('signed in: ' + !!user + ', first pull done: ' + ready + ', online: ' + navigator.onLine);
+    out.push('last error: ' + (lastError ? lastError.where + ' ' + lastError.code + ' ' + lastError.msg : 'none'));
+    out.push('last fresh server data: ' + fmtT(lastServerAt));
+    out.push('queued: ' + queuedPush.size + ', waiting for first pull: ' + pendingWrites.size + ', unsent edits: ' + Object.keys(getEdits()).join(',') );
+    out.push('previous check on this device: ' + (prevProbe ? fmtT(+prevProbe) : 'none') + ', save test: ' + (probeBack ? 'ok' : 'FAILED'));
+    out.push('dark mode setting: ' + _rawGetItem('polishMode'));
+    out.push('local tweaks: theme=' + local.theme + ' palette=' + (local.palette || '-') + ' density=' + local.density + ' font=' + local.fontPreset);
+    var feed = parseJSON(_getItem('calendarFeed'));
+    out.push('calendar feed here: ' + (feed ? fmtT(feed.updated) + ' (' + ((feed.events || []).length) + ' events)' : 'none'));
+    if (!db || !user) return Promise.resolve(out.join('\n'));
+    var ref = userCol().doc('tweaksState');
+    function describe(label, snap) {
+      if (!snap || !snap.exists) { out.push(label + ': no doc'); return; }
+      var d = snap.data(), v = parseJSON(d.d) || {};
+      out.push(label + ': saved ' + fmtT(tsMillis(d.t)) + ' palette=' + (v.palette || '-') + ' density=' + v.density + (d.d === _getItem('tweaksState') ? ' (same as local)' : ' (DIFFERENT)'));
+    }
+    return Promise.resolve().then(function () { return ref.get({ source: 'cache' }); }).then(function (s) { describe('cached cloud tweaks', s); }, function (e) { out.push('cached cloud tweaks: ' + (e && e.code)); })
+      .then(function () { return withTimeout(Promise.resolve().then(function () { return ref.get({ source: 'server' }); }), 8000); })
+      .then(function (s) { describe('server tweaks', s); }, function (e) { out.push('server tweaks: FAILED ' + ((e && (e.code || e.message)) || e)); })
+      .then(function () { return withTimeout(Promise.resolve().then(function () { return userCol().doc('calendarFeed').get({ source: 'server' }); }), 8000); })
+      .then(function (s) { var v = s && s.exists && parseJSON(s.data().d); out.push('server calendar feed: ' + (v ? fmtT(v.updated) : 'none')); }, function (e) { out.push('server calendar feed: FAILED ' + ((e && (e.code || e.message)) || e)); })
+      .then(function () { return out.join('\n'); });
+  }
+
+  window.firebaseSync = { init: init, signIn: signIn, signOut: signOut, resync: resync, check: check, storageFull: function () { return storageIsFull; } };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
