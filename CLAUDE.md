@@ -72,6 +72,9 @@ Plain HTML/CSS/JS, no build step.
   Sky layout; every other shade and the dark mode version are derived (`buildCss`). Stored in `tweaksState`
   (synced) as `palette` ('' = plain Sky/Forest, an id, or 'custom') and `customPal` {top, bottom, hero, card,
   accent, pop}. A dark custom widget color forces dark mode (`polish.isDark` asks `dashPalette.forcesDark`).
+- `calsync.js` - refresh icon next to the Agenda title. Starts the Sync calendar workflow (workflow_dispatch)
+  with a fine-grained token (Actions read/write on this repo only) kept device-local in `calSyncToken`
+  (NOT in SYNCED_KEYS), follows the run, then calls `firebaseSync.resync`.
 - `notify.js` + `sw.js` — PWA push notifications (see below). notify.js now registers
   `sw.js` for everyone on load, because sw.js also caches the versioned files.
 - `firebase-sync.js` — cloud sync. Never overwrite.
@@ -123,7 +126,7 @@ Plain HTML/CSS/JS, no build step.
   `.tabheights.v1` — grid layout, notes {id, title, content}, phone
   heights, per-tab agenda heights
 - Device-local (NOT in SYNCED_KEYS, on purpose): `stickers`,
-  `notifyDeviceId`, `paletteCache` (built palette CSS, painted by the inline script in index.html before
+  `notifyDeviceId`, `calSyncToken`, `paletteCache` (built palette CSS, painted by the inline script in index.html before
   anything loads), `railState` ('open'|'collapsed', side rail pin/collapse, set by the toggle in
   extras.js; unset follows the theme default), `weatherCache`, `notesBgSettings` (the Notes page's own photo settings; the photo itself is IndexedDB key `notesBg`, separate from the dashboard's `pageBg`), `cardBg::*` metadata, `customIcons`, `peopleView` (due-only filter)
 
@@ -144,7 +147,9 @@ Plain HTML/CSS/JS, no build step.
   Add to Home Screen), iOS 16.4+.
 
 ## Calendar sync (Google + TimeTree)
-- `sync-calendar.yml` runs every 2 hours, 7 AM to 11 PM Eastern (no overnight runs, Delan's ask).
+- `sync-calendar.yml` asks for a run every 30 min, 7 AM to 11 PM Eastern (no overnight runs, Delan's ask);
+  GitHub drops most scheduled runs here, so expect a few a day. Looks 400 days ahead. Writes the feed to
+  every Firestore user with a plannerTasks doc (picking only the newest one left the agenda stuck).
 - Google: secret iCal links in Actions secret `GCAL_ICS_URLS` (one per line). TimeTree: no official API;
   the unofficial `timetree-exporter` signs in with secrets `TIMETREE_EMAIL`, `TIMETREE_PASSWORD`,
   `TIMETREE_CALENDAR_CODE`. If a source fails, its events from the last good run are kept.
