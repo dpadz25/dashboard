@@ -21,6 +21,8 @@
   <link rel="stylesheet" href="paper.css?v=23">
   <link rel="stylesheet" href="extras.css?v=13">
   <link rel="stylesheet" href="polish.css?v=26">
+  <link rel="stylesheet" href="palette.css?v=1">
+  <script>/* color theme before first paint (see palette.js) */try{var _p=JSON.parse(localStorage.getItem('paletteCache')||'null'),_s=JSON.parse(localStorage.getItem('tweaksState')||'{}')||{};if(_p&&_p.css&&_s.palette&&_s.palette===_p.id){var _e=document.createElement('style');_e.id='palStyle';_e.textContent=_p.css;document.head.appendChild(_e);document.documentElement.setAttribute('data-palette',_p.id);if(_p.dark)document.documentElement.classList.add('x-dark')}}catch(e){}</script>
   <script>/* dark mode before first paint (see polish.js) */try{var m=localStorage.getItem('polishMode');if(m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('x-dark')}catch(e){}</script>
 
   <!-- Loading screen: painted before anything else, hidden by the script at the end of <body>.
@@ -877,7 +879,8 @@
 <script src="icons.js?v=2"></script>
 <script src="dashboard.js?v=59"></script>
 <script src="extras.js?v=37"></script>
-<script src="tweaks.js?v=17"></script>
+<script src="palette.js?v=1"></script>
+<script src="tweaks.js?v=18"></script>
 <script src="noteeditor.js?v=4"></script>
 <script src="blocks.js?v=19"></script>
 <script src="widgets.js?v=4"></script>
@@ -891,7 +894,7 @@
 <script src="daystrip.js?v=4"></script>
 <script src="notify.js?v=3"></script>
 <script src="github-sync.js?v=2"></script>
-<script src="polish.js?v=7"></script>
+<script src="polish.js?v=8"></script>
 <script>
   (async function () {
     try { await window.dashStore.ready; } catch (e) {}

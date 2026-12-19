@@ -282,7 +282,8 @@ function watchDailies() {
 const MODE_KEY = 'polishMode';
 const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 const getMode = () => { try { return localStorage.getItem(MODE_KEY) || 'light'; } catch (_) { return 'light'; } };
-const isDark = () => { const m = getMode(); return m === 'dark' || (m === 'auto' && !!(mq && mq.matches)); };
+// A custom palette with a dark widget color forces dark (palette.js).
+const isDark = () => { const m = getMode(); return m === 'dark' || (m === 'auto' && !!(mq && mq.matches)) || !!(window.dashPalette && window.dashPalette.forcesDark()); };
 function applyMode() {
   const dark = isDark();
   document.documentElement.classList.toggle('x-dark', dark);
@@ -291,7 +292,8 @@ function applyMode() {
   const meta = document.querySelector('meta[name="theme-color"]');
   // status bar color = the color the page starts with at the top (Sky: navy, Forest: pale green)
   const th = document.documentElement.getAttribute('data-theme');
-  const barColor = th === 'sky' ? (dark ? '#0e1220' : '#2f3d56') : th === 'forest' ? (dark ? '#0f1612' : '#e6eee3') : (dark ? '#15131c' : '#0d0b09');
+  const palBar = window.dashPalette && window.dashPalette.barColor(dark);
+  const barColor = palBar ? palBar : th === 'sky' ? (dark ? '#0e1220' : '#2f3d56') : th === 'forest' ? (dark ? '#0f1612' : '#e6eee3') : (dark ? '#15131c' : '#0d0b09');
   if (meta) meta.setAttribute('content', barColor);
 }
 function setMode(m) {
@@ -340,5 +342,5 @@ function boot() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
 
-window.polish = { isWide, setWide, closeMenu, placeChar, getMode, setMode, isDark };
+window.polish = { isWide, setWide, closeMenu, placeChar, getMode, setMode, isDark, applyMode };
 })();

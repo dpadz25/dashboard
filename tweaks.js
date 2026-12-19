@@ -136,6 +136,8 @@ function applyFontPreset() {
 
 function applyState() {
   document.documentElement.setAttribute('data-theme', state.theme);
+  // Color themes (palette.js) sit on top of the Sky layout.
+  if (window.dashPalette) window.dashPalette.apply(state);
   applyFontPreset();
   toggleSection('quicklinks', state.showQuicklinks);
   document.body.classList.toggle('no-rail', !state.showQuicklinks);
@@ -212,12 +214,23 @@ function persist() {
 function setKey(key, value) {
   state[key] = value;
   // Picking the new themes also hands the fonts back to the theme.
-  if (key === 'theme' && (value === 'sky' || value === 'forest')) { state.fontPreset = 'theme'; state.fontPinned = false; }
+  if (key === 'theme' && (value === 'sky' || value === 'forest')) { state.fontPreset = 'theme'; state.fontPinned = false; state.palette = ''; }
   if (key === 'fontPreset') state.fontPinned = true;
   persist();
   try {
     window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { [key]: value } }, '*');
   } catch (e) {}
+}
+
+// Several keys at once (palette picks), one save + re-render.
+function setMany(obj) {
+  Object.assign(state, obj);
+  persist();
+}
+// Save without applying or re-rendering (the color picker already applied it live).
+function setQuiet(key, value) {
+  state[key] = value;
+  window.dashUtil.save('tweaksState', state);
 }
 
 // Lightweight live update for sliders — applies visual change & persists,
@@ -300,10 +313,7 @@ function renderPanel() {
   const _oldBody = panel.querySelector('.tweaks-body');
   const _keepScroll = _oldBody ? _oldBody.scrollTop : 0;
 
-  const themes = [
-    { id:'sky',   name:'Sky (new)',    colors:['#2f3d56','#fbf7ef','#b8501e','#df9f7b'] },
-    { id:'forest',name:'Forest (new)', colors:['#1d3b2a','#f7faf4','#2f6b45','#d6ec8a'] },
-  ];
+
 
   const railBg = window.dashStore.getCached('sideRailBg');
   // Blob URLs for the preview thumbnails — a 9 MB data URL inlined into
@@ -321,14 +331,7 @@ function renderPanel() {
 
       <div class="tweak-section">
         <div class="tweak-section-title">Theme</div>
-        <div class="theme-grid">
-          ${themes.map(t => `
-            <button class="theme-swatch ${state.theme === t.id ? 'active' : ''}" onclick="window.tweaks.set('theme','${t.id}')">
-              <div class="theme-swatch-preview">${t.colors.map(c=>`<span style="background:${c}"></span>`).join('')}</div>
-              <div class="theme-swatch-name">${t.name}</div>
-            </button>
-          `).join('')}
-        </div>
+        ${window.dashPalette ? window.dashPalette.panelHtml(state) : ''}
       </div>
 
       <div class="tweak-section">
@@ -543,6 +546,7 @@ function renderPanel() {
     </div>
   `;
   makeDraggable($('tweaksHead'), panel);
+  if (window.dashPalette) window.dashPalette.bindPanel();
   showPersistStatus();
   // Rebuilding the panel resets its scroll; put it back where the user was.
   const _newBody = panel.querySelector('.tweaks-body');
@@ -653,7 +657,7 @@ window.addEventListener('message', e => {
   if (d.type === '__deactivate_edit_mode') close();
 });
 
-window.tweaks = { open, close, set: setKey, setLive, resetData, uploadPageBg, uploadHeaderBg, clearPageBg, clearHeaderBg, uploadRailBg, clearRailBg, resetPageBgPosition, resetRailBgPosition, exportLooks, importLooks, refresh: renderPanel };
+window.tweaks = { open, close, set: setKey, setLive, setMany, setQuiet, getState: () => state, resetData, uploadPageBg, uploadHeaderBg, clearPageBg, clearHeaderBg, uploadRailBg, clearRailBg, resetPageBgPosition, resetRailBgPosition, exportLooks, importLooks, refresh: renderPanel };
 
 window.addEventListener('load', async () => {
   try { await window.dashStore.ready; } catch (e) {}
