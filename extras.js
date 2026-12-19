@@ -52,6 +52,15 @@ function applyPrefs() {
     if (!p.hidden.includes('dates')) p.hidden.push('dates');
     save(PREFS_KEY, p);
   }
+  // One-time home page trim (Dec 2026, Delan's pick): hide the cards he doesn't use. Each one
+  // comes back from Add widget, and the flag keeps this from hiding them again. Waits for the
+  // first cloud sync, so the cloud copy of these prefs can't land afterwards and undo it.
+  if (!p.homeTrim1 && window.__dashSyncSettled) {
+    p.homeTrim1 = true;
+    const sp = getWidgets().filter((w) => w.kind === 'spotify').map((w) => w.id);
+    ['goals', 'people', 'dailies', 'health', ...sp].forEach((id) => { if (!p.hidden.includes(id)) p.hidden.push(id); });
+    save(PREFS_KEY, p);
+  }
   document.body.classList.toggle('x-tint', !!p.tint);
   document.body.classList.toggle('x-motion', p.motion !== false);
   document.querySelectorAll('.block[data-card-id]').forEach((b) => {
@@ -61,6 +70,20 @@ function applyPrefs() {
 }
 
 /* ── WIDGET LABELS ─────────────────────────────────────────── */
+// Run fn when a card (.block) is added to the grid, instead of polling every 1.5s.
+// Text and widget re-renders inside cards are ignored, so this stays quiet.
+function onCardsAdded(fn) {
+  const root = document.getElementById('blocks');
+  if (!root || !window.MutationObserver) { setInterval(fn, 1500); return; }
+  let queued = false;
+  new MutationObserver((recs) => {
+    if (queued) return;
+    const hit = recs.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1 && (n.classList.contains('block') || n.classList.contains('block-scale') || n.classList.contains('x-chrome') || (n.firstElementChild && n.querySelector('.block')))));
+    if (!hit) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; fn(); });
+  }).observe(root, { childList: true, subtree: true });
+}
 function labelOf(b) {
   const w = getWidgets().find((x) => x.id === b.dataset.cardId);
   if (w) return KINDS[w.kind] ? KINDS[w.kind].label : 'Widget';
@@ -694,7 +717,7 @@ function buildSpotify(w) {
   };
 
   const poll = async () => {
-    if (document.hidden || !lsGet(SP.tok)) return;
+    if (document.hidden || !lsGet(SP.tok) || body.closest('.x-hidden')) return;   // no polling while the card is hidden
     const j = await spApi('/me/player');
     if (!j) return drawSample();
     if (j.error) { if (q('.x-sp-msg')) msg('Spotify error ' + j.error + '. Check your app settings.'); return; }
@@ -1256,7 +1279,7 @@ function initUi() {
   // blocks.boot() runs after this (it waits for the image store), so wait for the grid.
   let tries = 0;
   const wait = setInterval(() => {
-    if (document.querySelector('#blocks > .block-scale, #blocks.is-grid')) { clearInterval(wait); seedLayout(); applyPrefs(); decorateBlocks(); restyleCards(); setInterval(decorateBlocks, 1500); }
+    if (document.querySelector('#blocks > .block-scale, #blocks.is-grid')) { clearInterval(wait); seedLayout(); applyPrefs(); decorateBlocks(); restyleCards(); onCardsAdded(decorateBlocks); }
     else if (++tries > 100) clearInterval(wait);
   }, 100);
   applyPrefs();
@@ -1274,6 +1297,7 @@ restoreWidgets();
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUi);
 else window.addEventListener('load', initUi);
 window.addEventListener('load', applyPrefs);
+window.addEventListener('dash:sync-settled', () => setTimeout(applyPrefs, 0));
 
 window.extras = { cleanBg, resetPlacement, decorateBlocks, openGallery, addWidget, openCapture, parseCapture };
 })();
