@@ -2802,6 +2802,34 @@ function calNavMonth(dir) {
   renderMonthView();
 }
 
+// Month view. Each day shows its items in time order (all-day first, then
+// by start time). When a day has more than fits, the last row is a "+N more"
+// button; tapping it, or the day itself, opens the day sheet with the full,
+// lined-up list (calDayItems / renderCalDaySheet below).
+const CAL_CAT_COLOR = { school: 'var(--teal)', life: 'var(--green)', priority: 'var(--accent)', exam: 'var(--red)', essay: 'var(--purple)', default: 'var(--muted)' };
+function calItemColor(it) {
+  if (it.kind === 'task') return CAL_CAT_COLOR[getCategory(it.type)] || 'var(--muted)';
+  if (it._kind === 'starred') return 'var(--purple)';
+  if (it.color && /^#[0-9a-f]{6}$/i.test(it.color)) return it.color;
+  return it.src === 'timetree' ? 'var(--tt-color)' : 'var(--blue)';
+}
+// Everything on one day, as one list: all-day items (starred dates, all-day
+// events, due tasks) first, then timed events by start time.
+function calDayItems(dStr, tasks, items) {
+  tasks = tasks || getTasks().filter(t => t.dueDate && !t.done);
+  items = items || getAllCalendarItems();
+  const evs = items.filter(e => e.date === dStr).map(e => ({ ...e, kind: 'event' }));
+  const tks = tasks.filter(t => t.dueDate === dStr).map(t => ({ id: t.id, label: t.text, kind: 'task', type: t.type, classId: t.classId }));
+  const rank = it => it.start ? 3 : (it._kind === 'starred' ? 0 : it.kind === 'event' ? 1 : 2);
+  return [...evs, ...tks].sort((x, y) => (rank(x) - rank(y)) || (x.start || '').localeCompare(y.start || '') || (x.end || '').localeCompare(y.end || ''));
+}
+function calChipHtml(it) {
+  const cls = it.kind === 'task' ? getCategory(it.type) : calChipCls(it);
+  const style = it.kind === 'task' ? '' : calChipStyle(it);
+  const time = it.start ? `<span class="cal-chip-time">${fmtTime(it.start)}</span>` : '';
+  return `<div class="cal-task-chip ${cls}${it.kind === 'task' ? ' is-task' : ''}"${style}>${time}${it._kind === 'starred' ? '★ ' : ''}${esc(it.label)}</div>`;
+}
+
 function renderMonthView() {
   ensureCalDate();
   const titleEl = $('monthTitle'); if (!titleEl) return;
@@ -2812,7 +2840,12 @@ function renderMonthView() {
   const firstDay = new Date(calYear, calMonth, 1);
   const lastDay  = new Date(calYear, calMonth+1, 0);
   const today    = new Date(); today.setHours(0,0,0,0);
+  const todayBtn = $('calTodayBtn');
+  if (todayBtn) todayBtn.hidden = (calYear === today.getFullYear() && calMonth === today.getMonth());
+  // Phone cells are ~45px wide, so fewer rows fit.
+  const cap = window.matchMedia('(max-width: 720px)').matches ? 3 : 4;
   const grid = $('calGrid'); grid.innerHTML = '';
+  bindCalSwipe(grid);
   for (let i = 0; i < firstDay.getDay(); i++) {
     const prev = new Date(calYear, calMonth, -firstDay.getDay()+i+1);
     const c = document.createElement('div');
@@ -2824,19 +2857,19 @@ function renderMonthView() {
     const thisDate = new Date(calYear, calMonth, d);
     const dStr = dateKey(thisDate);
     const isToday = thisDate.getTime() === today.getTime();
-    const dayTasks = tasks.filter(t => t.dueDate === dStr);
-    const dayEvents = items.filter(e => e.date === dStr);
+    const isPast = thisDate < today;
+    const dayItems = calDayItems(dStr, tasks, items);
     const c = document.createElement('div');
-    c.className = `cal-cell${isToday?' today':''}`;
+    c.className = `cal-cell${isToday ? ' today' : ''}${isPast ? ' past' : ''}${dayItems.length ? ' has-items' : ''}`;
     c.dataset.date = dStr;
-    c.onclick = (e) => { e.stopPropagation(); quickAddToDay(dStr, e); };
-    let chips = '';
-    dayTasks.slice(0,3).forEach(t => { chips += `<div class="cal-task-chip ${getCategory(t.type)}">${esc(t.text)}</div>`; });
-    // Up to 3 events a day (synced calendars can put several on one day).
-    dayEvents.sort((x, y) => (x.start || '').localeCompare(y.start || '')).slice(0,3).forEach(e => { chips += `<div class="cal-task-chip ${calChipCls(e)}"${calChipStyle(e)}>${e._kind==='starred'?'★ ':''}${esc(e.label)}</div>`; });
-    const moreN = Math.max(0, dayTasks.length - 3) + Math.max(0, dayEvents.length - 3);
-    if (moreN) chips += `<div class="cal-task-chip default">+${moreN} more</div>`;
-    c.innerHTML = `<div class="cal-cell-num">${d}</div><div class="cal-cell-tasks">${chips}</div>`;
+    c.setAttribute('role', 'button');
+    c.setAttribute('aria-label', `${MONTHS[calMonth]} ${d}${dayItems.length ? `, ${dayItems.length} item${dayItems.length > 1 ? 's' : ''}` : ''}`);
+    c.onclick = (e) => { e.stopPropagation(); openCalDay(dStr); };
+    const shown = dayItems.length > cap ? dayItems.slice(0, cap - 1) : dayItems;
+    const moreN = dayItems.length - shown.length;
+    let chips = shown.map(calChipHtml).join('');
+    if (moreN) chips += `<button type="button" class="cal-more" title="See all ${dayItems.length}">+${moreN}<span class="cal-more-w"> more</span></button>`;
+    c.innerHTML = `<div class="cal-cell-num"><span>${d}</span></div><div class="cal-cell-tasks">${chips}</div>`;
     grid.appendChild(c);
   }
   const total = firstDay.getDay() + lastDay.getDate();
@@ -2847,6 +2880,145 @@ function renderMonthView() {
     c.innerHTML = `<div class="cal-cell-num">${i}</div>`;
     grid.appendChild(c);
   }
+  if (calSheetDate) renderCalDaySheet();
+}
+
+function calGoToday() {
+  const t = new Date(); calYear = t.getFullYear(); calMonth = t.getMonth();
+  renderMonthView();
+}
+
+// Swipe left/right on the month grid to change months (phone).
+function bindCalSwipe(grid) {
+  if (grid._swipe) return; grid._swipe = 1;
+  let x0 = null, y0 = 0;
+  grid.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+  grid.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) calNavMonth(dx < 0 ? 1 : -1);
+  }, { passive: true });
+}
+
+// ── Month day sheet: the full list for one day, lined up by time ──
+let calSheetDate = null;
+function openCalDay(dStr) {
+  closeDayQuickAdd();
+  calSheetDate = dStr;
+  let ov = $('calDaySheet');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.className = 'modal-overlay cal-sheet-overlay';
+    ov.id = 'calDaySheet';
+    ov.onclick = e => { if (e.target === ov) closeCalDay(); };
+    ov.innerHTML = `<div class="modal cal-sheet" id="calDaySheetBody" role="dialog" aria-modal="true"></div>`;
+    document.body.appendChild(ov);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && calSheetDate && !document.querySelector('.cal-sheet input:focus')) closeCalDay(); });
+  }
+  renderCalDaySheet();
+  ov.classList.add('open');
+}
+function closeCalDay() {
+  calSheetDate = null;
+  const ov = $('calDaySheet'); if (ov) ov.classList.remove('open');
+}
+function calSheetStep(dir) {
+  if (!calSheetDate) return;
+  const d = new Date(calSheetDate + 'T00:00:00'); d.setDate(d.getDate() + dir);
+  calSheetDate = dateKey(d);
+  // Keep the grid behind in step when stepping into another month.
+  if (d.getFullYear() !== calYear || d.getMonth() !== calMonth) { calYear = d.getFullYear(); calMonth = d.getMonth(); renderMonthView(); }
+  else renderCalDaySheet();
+}
+function calDuration(s, e) {
+  const toM = t => { const [h, m] = t.split(':').map(Number); return h * 60 + (m || 0); };
+  const n = toM(e) - toM(s); if (n <= 0) return '';
+  const h = Math.floor(n / 60), m = n % 60;
+  return h && m ? `${h} hr ${m} min` : h ? `${h} hr` : `${m} min`;
+}
+function renderCalDaySheet() {
+  const body = $('calDaySheetBody'); if (!body || !calSheetDate) return;
+  const dStr = calSheetDate;
+  const d = new Date(dStr + 'T00:00:00');
+  const today = new Date(); today.setHours(0,0,0,0);
+  const diff = Math.round((d - today) / 86400000);
+  const eyebrow = diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : diff === -1 ? 'Yesterday' : d.toLocaleDateString(undefined, { weekday: 'long' });
+  const title = d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  const list = calDayItems(dStr);
+  const classes = getClasses();
+  const allDay = list.filter(it => !it.start), timed = list.filter(it => it.start);
+  let lastEnd = '';
+  const row = it => {
+    const color = calItemColor(it);
+    let time, sub = [];
+    if (it.start) {
+      time = `<span class="cds-start">${fmtTime(it.start)}</span>${it.end ? `<span class="cds-end">${fmtTime(it.end)}</span>` : ''}`;
+      if (it.end) { const dur = calDuration(it.start, it.end); if (dur) sub.push(dur); }
+    } else time = `<span class="cds-start cds-allday">${it.kind === 'task' ? 'Due' : 'All day'}</span>`;
+    let overlap = false;
+    if (it.start) { if (lastEnd && it.start < lastEnd) overlap = true; const end = it.end || it.start; if (end > lastEnd) lastEnd = end; }
+    if (it.kind === 'task') {
+      const c = it.classId && classes.find(x => x.id === it.classId);
+      sub.push(c ? esc(c.name) : 'Task');
+      if (it.type) sub.push(esc(it.type));
+    } else if (it._kind === 'starred') sub.push('Important date');
+    else if (it._kind === 'agenda') sub.push('Added here');
+    else if (it.cal) sub.push(esc(it.cal));
+    const action = it.kind === 'task'
+      ? `<button type="button" class="cds-act cds-check" title="Mark done" aria-label="Mark done" onclick="event.stopPropagation();window.dash.toggleTask('${esc(it.id)}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>`
+      : it._kind === 'agenda'
+        ? `<button type="button" class="cds-act" title="Delete" aria-label="Delete" onclick="event.stopPropagation();window.dash.delAgendaEvent('${esc(it.id)}')">\u00d7</button>` : '';
+    return `<div class="cds-row${it.kind === 'task' ? ' task' : ''}" style="--c:${color}">
+      <div class="cds-time">${time}</div>
+      <div class="cds-bar"></div>
+      <div class="cds-main">
+        <div class="cds-label">${it._kind === 'starred' ? '★ ' : ''}${esc(it.label)}</div>
+        <div class="cds-sub">${sub.join(' · ')}${overlap ? ' <span class="cds-overlap">overlaps</span>' : ''}</div>
+      </div>
+      ${action}
+    </div>`;
+  };
+  const n = list.length;
+  body.innerHTML = `
+    <div class="cds-head">
+      <button type="button" class="icon-btn cds-nav" title="Previous day" aria-label="Previous day" onclick="window.dash.calSheetStep(-1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+      <div class="cds-titles">
+        <div class="cds-eyebrow">${esc(eyebrow)}${n ? ` · ${n} item${n > 1 ? 's' : ''}` : ''}</div>
+        <div class="cds-title">${esc(title)}</div>
+      </div>
+      <button type="button" class="icon-btn cds-nav" title="Next day" aria-label="Next day" onclick="window.dash.calSheetStep(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+      <button type="button" class="modal-close" title="Close" aria-label="Close" onclick="window.dash.closeCalDay()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="cds-list">
+      ${n ? '' : `<div class="cds-empty">Nothing planned yet.</div>`}
+      ${allDay.length ? `<div class="cds-group">${allDay.map(row).join('')}</div>` : ''}
+      ${timed.length ? `<div class="cds-group">${timed.map(row).join('')}</div>` : ''}
+    </div>
+    <div class="cds-add">
+      <input class="t-input" id="cdsLabel" placeholder="Add an event…" onkeydown="if(event.key==='Enter')window.dash.calSheetAdd()"/>
+      <div class="cds-add-row">
+        <input class="t-input" type="time" id="cdsStart" title="Start (optional)" aria-label="Start time"/>
+        <span>–</span>
+        <input class="t-input" type="time" id="cdsEnd" title="End (optional)" aria-label="End time"/>
+        <button type="button" class="btn-add" onclick="window.dash.calSheetAdd()">Add</button>
+      </div>
+      ${window.daystrip ? `<button type="button" class="cds-timeline" onclick="window.dash.calSheetTimeline()">Open timeline view</button>` : ''}
+    </div>`;
+}
+function calSheetAdd() {
+  const label = ($('cdsLabel') ? $('cdsLabel').value : '').trim();
+  if (!label || !calSheetDate) { const i = $('cdsLabel'); if (i) i.focus(); return; }
+  const start = $('cdsStart').value, end = $('cdsEnd').value;
+  const e = { id: uid(), label, date: calSheetDate };
+  if (start) { e.start = start; if (end) e.end = end; }
+  const evs = getAgendaEvents(); evs.push(e); saveAgendaEvents(evs);
+  renderAgenda();
+  renderCalDaySheet();
+}
+function calSheetTimeline() {
+  const d = calSheetDate; closeCalDay();
+  if (d && window.daystrip) window.daystrip.openDay(d);
 }
 
 // Month view: click a day → small anchored form (label + optional times)
@@ -4393,6 +4565,7 @@ window.dash = {
   jumpToWeek,
   renderDates, addDate, delDate, toggleDateTimeRow,
   closeDayQuickAdd, submitDayQuickAdd,
+  openCalDay, closeCalDay, calSheetStep, calSheetAdd, calSheetTimeline, calGoToday,
   renderLife, addLife, toggleLife, updateLife, delLife, clearDoneLife,
   setLifeSearch, setLifeTab, toggleLifeStar, addLifePage, renameLifePage, delLifePage, setLifeList, resetLife, addLifeList, renameLifeList, delLifeList,
   renderShopping, addShopping, toggleShopping, updateShopping, delShopping, clearDoneShopping, toggleShopCategoryGroup,
