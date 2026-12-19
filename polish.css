@@ -842,3 +842,27 @@ body.qdrag-active, body.qdrag-active * { cursor: grabbing !important; user-selec
   #blocks > .block[data-card-id="currently"] { order: 90; }
   #blocks > .block[data-card-id="pomodoro"] { order: 91; }
 }
+
+/* ── 9. QUIET CARD CHROME (Dec 2026) ───────────────────────────
+   The drag handle is just six dots in the card's left padding (no name pill), and the
+   options button sits inside the top right corner. Both used to float half outside the
+   card, so a sized or photo card (overflow: hidden) cut them off. */
+#blocks > .block > .block-handle {
+  top: 18px; left: 2px; width: 16px; height: 26px; padding: 0;
+  display: grid; place-items: center; border-radius: 6px;
+  border: 0; box-shadow: none; background: transparent;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  color: var(--muted); font-size: 0;
+}
+#blocks > .block > .block-handle::after { content: none; }
+#blocks > .block > .block-handle svg { width: 8px; height: 14px; }
+#blocks > .block > .block-handle:hover { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
+#blocks > .block.block--compact > .block-handle { top: 6px; }
+#blocks > .block[data-has-bg="1"] > .block-handle { color: rgba(255,255,255,.9); filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+
+#blocks > .block > .x-more { top: 6px; right: 6px; width: 26px; height: 26px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+#blocks > .block > .x-more svg { width: 15px; height: 15px; }
+@media (hover: none), (max-width: 860px) {
+  #blocks > .block.x-tap > .x-more { top: 6px; right: 6px; width: 30px; height: 30px; }
+  #blocks > .block > .block-handle { top: 16px; left: 1px; height: 30px; }
+}
