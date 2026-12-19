@@ -120,6 +120,46 @@ export function eventsFromICS(ical, body, { src, calName, tz, from, to }) {
   return out;
 }
 
+/* ── People colors ───────────────────────────────────────────
+   In the shared TimeTree calendar Delan's label is green and Jo's is blue.
+   Anything else (a shared label, or no label) is "together" and shows pink.
+   Going by hue, not label name, so renaming a label doesn't break it. */
+export const TOGETHER_PINK = '#d9668f';
+function hueOf(hex) {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex || '');
+  if (!m) return null;
+  const [r, g, b] = m.slice(1).map((x) => parseInt(x, 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  if (d < 0.08) return null; // grey: no real hue
+  let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h *= 60; return h < 0 ? h + 360 : h;
+}
+export function personColor(hex) {
+  const h = hueOf(hex);
+  if (h != null && h >= 75 && h < 175) return hex;  // green: Delan
+  if (h != null && h >= 175 && h < 255) return hex; // blue: Jo
+  return TOGETHER_PINK;
+}
+
+/* ── Google copies of TimeTree events ────────────────────────
+   Delan wants a Google event dropped when the same thing is already in
+   TimeTree: same day, same start (or both all-day) and matching title. */
+function normTitle(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+export function dropGoogleDuplicates(events) {
+  const tt = events.filter((e) => e.src === 'timetree');
+  if (!tt.length) return events;
+  const keyOf = (e) => e.date + '|' + (e.start || 'allday');
+  const byKey = new Map();
+  tt.forEach((e) => { const k = keyOf(e); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(normTitle(e.label)); });
+  return events.filter((e) => {
+    if (e.src !== 'gcal') return true;
+    const titles = byKey.get(keyOf(e));
+    if (!titles) return true;
+    const t = normTitle(e.label);
+    return !titles.some((x) => x && t && (x === t || x.includes(t) || t.includes(x)));
+  });
+}
+
 function sortEvents(list) {
   return list.sort((a, b) =>
     a.date.localeCompare(b.date) ||
@@ -198,6 +238,7 @@ async function main() {
       if (!existsSync(ttPath)) throw new Error('export did not produce a file');
       const got = eventsFromICS(ical, readFileSync(ttPath, 'utf8'), { src: 'timetree', calName: process.env.TIMETREE_NAME || 'TimeTree', tz, from, to });
       events.push(...got);
+      got.forEach((ev) => { ev.color = personColor(ev.color); });
       sources.timetree = { ok: true, count: got.length };
     } catch (e) {
       errors.push(`TimeTree failed (${e.message}). Showing its events from the last good run.`);
@@ -209,7 +250,7 @@ async function main() {
   // De-duplicate (same id from a re-run of a kept source) and trim.
   const seen = new Set();
   const fromKey = partsIn(from, tz).date;
-  const final = sortEvents(events.filter((e) => {
+  const final = sortEvents(dropGoogleDuplicates(events).filter((e) => {
     if (!e || seen.has(e.id) || e.date < fromKey) return false;
     seen.add(e.id); return true;
   })).slice(0, MAX_EVENTS);

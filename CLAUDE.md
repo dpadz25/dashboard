@@ -87,7 +87,9 @@ Plain HTML/CSS/JS, no build step.
   goals. Plain object, last-write-wins (not in ID_ARRAY_KEYS/BUCKET_KEYS on purpose).
 - `notifySettings` — {enabled, time1, time2, tz} (times 'HH:MM', tz IANA)
 - `calendarFeed` — {updated, tz, events:[{id, label, date, start?, end?, src:'gcal'|'timetree', cal, color?, tag?, k?}], errors}.
-  TimeTree `color`/`tag` come from the event's label (Delan green, Jo blue) and tint that event's chips.
+  TimeTree `color`/`tag` come from the event's label: green (Delan) and blue (Jo) are kept, anything else
+  becomes pink (together), see `personColor`. Google events that duplicate a TimeTree event (same day, start,
+  matching title) are dropped (`dropGoogleDuplicates`).
   Written ONLY by `.github/workflows/sync-calendar.yml` (`scripts/sync-calendar.mjs`) into Firestore;
   firebase-sync pulls every doc in the collection, so it lands in localStorage without being in
   SYNCED_KEYS. Keep it out of SYNCED_KEYS so the dashboard never pushes a stale copy back. Read via

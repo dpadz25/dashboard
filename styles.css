@@ -6302,7 +6302,7 @@ html[data-theme="dusk"]:has(body.notes-open), html[data-theme="dusk"] body.notes
 }
 
 /* ── Synced calendars (Google + TimeTree, read only) ─────────── */
-:root { --tt-color: #c96a8a; --tt-dim: rgba(201,106,138,0.14); }
+:root { --tt-color: #d9668f; --tt-dim: rgba(217,102,143,0.14); }
 .week-chip.agenda-event.tt,
 .cal-task-chip.agenda-event.tt { background: var(--tt-dim); color: var(--tt-color); }
 .dv-block.agenda.tt { background: var(--tt-dim); border-left-color: var(--tt-color); color: var(--tt-color); }
