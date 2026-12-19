@@ -42,6 +42,10 @@ Plain HTML/CSS/JS, no build step.
   is ignored and the local value re-sent (the "Tweaks setting didn't stay
   on the phone" bug). tweaks.js keeps settings in memory, so `rerender()`
   calls `window.tweaks.reload()` to pick up remote changes.
+- The sync hook is installed on `Storage.prototype` (setItem/getItem/removeItem,
+  only when `this === localStorage`). Never assign `localStorage.setItem = fn`:
+  Safari stores that as an item named "setItem" and keeps the real method, so
+  the iPhone app never uploaded anything (settings reverted on every pull).
 - localStorage writes go through `safeSet` in firebase-sync.js: on a quota
   error it clears rebuildable caches and retries, else shows a banner and
   still sends synced keys to the cloud from memory. Tweaks shows saved-data size.
