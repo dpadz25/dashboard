@@ -61,6 +61,20 @@ function applyPrefs() {
 }
 
 /* ── WIDGET LABELS ─────────────────────────────────────────── */
+// Run fn when a card (.block) is added to the grid, instead of polling every 1.5s.
+// Text and widget re-renders inside cards are ignored, so this stays quiet.
+function onCardsAdded(fn) {
+  const root = document.getElementById('blocks');
+  if (!root || !window.MutationObserver) { setInterval(fn, 1500); return; }
+  let queued = false;
+  new MutationObserver((recs) => {
+    if (queued) return;
+    const hit = recs.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1 && (n.classList.contains('block') || n.classList.contains('block-scale') || n.classList.contains('x-chrome') || (n.firstElementChild && n.querySelector('.block')))));
+    if (!hit) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; fn(); });
+  }).observe(root, { childList: true, subtree: true });
+}
 function labelOf(b) {
   const w = getWidgets().find((x) => x.id === b.dataset.cardId);
   if (w) return KINDS[w.kind] ? KINDS[w.kind].label : 'Widget';
@@ -1256,7 +1270,7 @@ function initUi() {
   // blocks.boot() runs after this (it waits for the image store), so wait for the grid.
   let tries = 0;
   const wait = setInterval(() => {
-    if (document.querySelector('#blocks > .block-scale, #blocks.is-grid')) { clearInterval(wait); seedLayout(); applyPrefs(); decorateBlocks(); restyleCards(); setInterval(decorateBlocks, 1500); }
+    if (document.querySelector('#blocks > .block-scale, #blocks.is-grid')) { clearInterval(wait); seedLayout(); applyPrefs(); decorateBlocks(); restyleCards(); onCardsAdded(decorateBlocks); }
     else if (++tries > 100) clearInterval(wait);
   }, 100);
   applyPrefs();

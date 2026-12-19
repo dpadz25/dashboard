@@ -240,7 +240,12 @@ function refreshUI() {
 // PWA keeps its subscription alive across visits.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.getRegistration().then(reg => { if (reg) swReg = reg; });
+    // Register it for everyone (not only after turning on notifications) so the
+    // file cache in sw.js speeds up every open. Registering asks for nothing.
+    navigator.serviceWorker.getRegistration().then(reg => {
+      if (reg) { swReg = reg; reg.update().catch(() => {}); return; }
+      return navigator.serviceWorker.register('./sw.js').then(r => { swReg = r; });
+    }).catch(() => {});
   });
 }
 

@@ -43,7 +43,9 @@ function bootClock() {
   const btn = $('clockFormatBtn');
   if (btn) btn.textContent = clock24 ? '24h' : '12h';
   tickClock();
-  setInterval(tickClock, 1000);
+  // Skip ticks while the app is in the background; catch up when it returns.
+  setInterval(() => { if (!document.hidden) tickClock(); }, 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tickClock(); });
 }
 
 /* ─── POMODORO ───────────────────────────────────────────────── */

@@ -482,14 +482,43 @@
     batch.commit().then(clearSyncError).catch(function (e) { syncError('pushAll', e); });
   }
 
-  // Push a single key (called every time localStorage.setItem is used)
+  // Queue a key for upload (called every time localStorage.setItem is used).
+  // Saves are batched: typing in a note or dragging a slider used to send a
+  // Firestore write per keystroke / per slider step. Now a key goes up once
+  // things go quiet for PUSH_DELAY ms (at most PUSH_MAX_WAIT ms after the
+  // first change), and anything queued is sent right away when the app goes
+  // to the background. The CURRENT local value is sent, so nothing typed in
+  // between is lost.
+  var PUSH_DELAY = 1000, PUSH_MAX_WAIT = 4000;
+  var queuedPush = new Set(), pushTimer = null, pushFirstAt = 0;
   function pushOne(key, raw) {
     if (!SYNCED_KEYS.has(key)) return;
     // Not ready yet (page still loading / pull in flight): remember the
     // write so it gets pushed as soon as sync is ready.
     if (!ready) { pendingWrites.set(key, raw); return; }
     if (!db || !user) return;
+    if (!queuedPush.size) pushFirstAt = Date.now();
+    queuedPush.add(key);
+    clearTimeout(pushTimer);
+    var wait = Math.max(0, Math.min(PUSH_DELAY, pushFirstAt + PUSH_MAX_WAIT - Date.now()));
+    pushTimer = setTimeout(flushQueuedPushes, wait);
+  }
+  function flushQueuedPushes() {
+    clearTimeout(pushTimer); pushTimer = null;
+    var keys = Array.from(queuedPush); queuedPush.clear();
+    keys.forEach(function (key) {
+      var cur = _getItem(key);
+      if (cur !== null) sendOne(key, cur);
+    });
+  }
+  // Send now when the page is hidden or closing (iPhone suspends it soon
+  // after). Firestore persistence keeps the write and retries it if the
+  // network call doesn't finish before the page is frozen.
+  document.addEventListener('visibilitychange', function () { if (document.hidden && queuedPush.size) flushQueuedPushes(); });
+  window.addEventListener('pagehide', function () { if (queuedPush.size) flushQueuedPushes(); });
 
+  function sendOne(key, raw) {
+    if (!db || !user) return;
     // Mark this key so we skip our own echo from the real-time listener
     recentWrites.add(key);
     setTimeout(function () { recentWrites.delete(key); }, 3000);
@@ -556,7 +585,9 @@
         // don't need this guard — re-merging identical data is a no-op —
         // and skipping them could swallow a genuine edit from another
         // device that lands inside the window.
-        if (!isMergeKey(key) && recentWrites.has(key)) return;
+        // A non-merged key with a local change still waiting to upload keeps
+        // the local value; it goes up when the queue flushes.
+        if (!isMergeKey(key) && (recentWrites.has(key) || queuedPush.has(key))) return;
         var data = ch.doc.data();
         if (data.d === undefined) return;
         if (applyRemote(key, data.d, parseJSON(data.x))) changed = true;
@@ -582,6 +613,7 @@
 
   localStorage.removeItem = function (key) {
     _removeItem(key);          // remove locally as normal
+    queuedPush.delete(key);
     if (isMergeKey(key)) _removeItem(TOMB_PREFIX + key);
     // Also remove from cloud
     if (db && user && SYNCED_KEYS.has(key)) {

@@ -823,3 +823,10 @@ body.qdrag-active, body.qdrag-active * { cursor: grabbing !important; user-selec
   :is([data-theme="sky"],[data-theme="forest"]) .header-card .hdr-glance { min-width: min-content; flex: 0 1 300px; grid-auto-columns: minmax(min-content, 1fr); }
   :is([data-theme="sky"],[data-theme="forest"]) .header-card .hdr-glance .gl em { white-space: nowrap; }
 }
+
+/* Phone floating buttons: extras.css (loaded after paper.css) put the + button back at 52px and
+   84px up, right on top of the Customize button. Stack them with a clear gap instead. */
+@media (max-width: 860px) {
+  :root .x-fab { width: 48px; height: 48px; font-size: 1.6rem; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  :root .tweak-fab { width: 40px; height: 40px; right: 16px; bottom: calc(144px + env(safe-area-inset-bottom, 0px)); }
+}
