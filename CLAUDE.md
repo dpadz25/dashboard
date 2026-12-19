@@ -28,7 +28,14 @@ Plain HTML/CSS/JS, no build step.
 - New design exports land in Downloads (e.g. `Downloads\dashboard (1)`).
   The newest HTML version becomes `index.html` when merging an export in.
 - Bump the `?v=` query param in `index.html` for every JS/CSS file you
-  change, or GitHub Pages serves the stale cached copy.
+  change. This matters even more now: `sw.js` serves any `?v=` file from
+  its cache forever (cache-first), so a change without a bump never
+  reaches devices that already have the file. index.html itself is
+  network-first.
+- Cloud writes are batched: `pushOne` in `firebase-sync.js` queues a key
+  and sends its current value 1s after the last change (4s max), and
+  flushes right away when the page is hidden. A queued non-merged key
+  ignores incoming remote values until it has been sent.
 
 ## Modules (script files)
 - `dashboard.js` — core widgets (planner, agenda, dates, goals, habits,
@@ -51,7 +58,8 @@ Plain HTML/CSS/JS, no build step.
   Enter continues, Tab indents). Content stays plain text, so storage/search/sync are unchanged.
 - `notes.js` - full-page Notes view (list + editor) opened from the side rail "Notes" space. Reads and
   writes through `window.blocks.notes`, so it shares the exact notes the grid cards use.
-- `notify.js` + `sw.js` — PWA push notifications (see below).
+- `notify.js` + `sw.js` — PWA push notifications (see below). notify.js now registers
+  `sw.js` for everyone on load, because sw.js also caches the versioned files.
 - `firebase-sync.js` — cloud sync. Never overwrite.
 
 ## localStorage data model (all synced unless noted)

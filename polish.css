@@ -823,3 +823,22 @@ body.qdrag-active, body.qdrag-active * { cursor: grabbing !important; user-selec
   :is([data-theme="sky"],[data-theme="forest"]) .header-card .hdr-glance { min-width: min-content; flex: 0 1 300px; grid-auto-columns: minmax(min-content, 1fr); }
   :is([data-theme="sky"],[data-theme="forest"]) .header-card .hdr-glance .gl em { white-space: nowrap; }
 }
+
+/* Phone floating buttons: extras.css (loaded after paper.css) put the + button back at 52px and
+   84px up, right on top of the Customize button. Stack them with a clear gap instead. */
+@media (max-width: 860px) {
+  :root .x-fab { width: 48px; height: 48px; font-size: 1.6rem; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  :root .tweak-fab { width: 40px; height: 40px; right: 16px; bottom: calc(144px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Phone home order (Dec 2026 trim): habits right under the planner, currently and pomodoro last.
+   Phones stack cards in a flex column, so this only changes the phone; the desktop grid is untouched. */
+@media (max-width: 880px) {
+  #blocks > .block { order: 10; }
+  #blocks > .block[data-card-id="daystrip"] { order: 1; }
+  #blocks > .block[data-card-id="header"] { order: 2; }
+  #blocks > .block[data-card-id="planner"] { order: 3; }
+  #blocks > .block[data-card-id="habits"] { order: 4; }
+  #blocks > .block[data-card-id="currently"] { order: 90; }
+  #blocks > .block[data-card-id="pomodoro"] { order: 91; }
+}

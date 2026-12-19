@@ -104,6 +104,20 @@ function openMenu(block, btn) {
   });
   const first = menu.querySelector('button'); if (first) first.focus({ preventScroll: true });
 }
+// Run fn when a card (.block) is added to the grid, instead of polling every 1.5s.
+// Text and widget re-renders inside cards are ignored, so this stays quiet.
+function onCardsAdded(fn) {
+  const root = document.getElementById('blocks');
+  if (!root || !window.MutationObserver) { setInterval(fn, 1500); return; }
+  let queued = false;
+  new MutationObserver((recs) => {
+    if (queued) return;
+    const hit = recs.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1 && (n.classList.contains('block') || n.classList.contains('block-scale') || n.classList.contains('x-chrome') || (n.firstElementChild && n.querySelector('.block')))));
+    if (!hit) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; fn(); });
+  }).observe(root, { childList: true, subtree: true });
+}
 function decorateMenus() {
   document.querySelectorAll('#blocks > .block[data-card-id]').forEach((b) => {
     if (b.querySelector(':scope > .x-more')) return;
@@ -313,7 +327,7 @@ function boot() {
       decorateMenus();
       retireClockCard();
       applyWide();
-      setInterval(decorateMenus, 1500);
+      onCardsAdded(decorateMenus);
     } else if (++tries > 150) clearInterval(wait);
   }, 100);
   window.addEventListener('resize', placeChar);
