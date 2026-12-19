@@ -364,8 +364,10 @@
     firebase.auth().onAuthStateChanged(onAuth);
   }
 
+  var signedOut = false;
   function onAuth(u) {
     user = u;
+    signedOut = !u;
     renderSyncUI();
     if (u) {
       try { _setItem('__syncEverSignedIn', '1'); } catch (_) {}
@@ -818,7 +820,9 @@
     if (isMergeKey(key)) value = stampAndTrack(key, _getItem(key), value);
     // Only after the first cloud pull: startup code writes defaults while the
     // page loads, and those must not beat the real cloud copy.
-    else if (ready && SYNCED_KEYS.has(key) && _getItem(key) !== value) setEdit(key, Date.now());
+    // While signed out (auth answered: no user) edits count too, so they go up
+    // instead of being replaced by the older cloud copy once the device signs in.
+    else if ((ready || signedOut) && SYNCED_KEYS.has(key) && _getItem(key) !== value) setEdit(key, Date.now());
     safeSet(key, value);
     pushOne(key, value);       // also push to cloud
   };
