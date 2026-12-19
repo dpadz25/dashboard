@@ -190,8 +190,13 @@ async function main() {
   admin.initializeApp({ credential: admin.credential.cert(JSON.parse(saRaw)) });
   const db = admin.firestore();
 
-  // Same user pick as export-tasks.mjs: newest plannerTasks.
+  // Every dashboard user gets the feed. Picking only the user with the
+  // newest plannerTasks (the old rule) flipped between sign-ins: runs then
+  // wrote to an account the dashboard wasn't reading, so the agenda stayed
+  // stuck on an old copy ("Calendars synced Dec 18, 11:43 PM").
+  // The newest one still supplies settings and the last-good fallback.
   let best = null;
+  const targets = [];
   const wanted = process.env.DASH_UID || '';
   for (const userRef of await db.collection('users').listDocuments()) {
     if (wanted && userRef.id !== wanted) continue;
@@ -199,9 +204,11 @@ async function main() {
     if (!snap.exists) continue;
     const t = snap.data().t;
     const when = t && typeof t.toMillis === 'function' ? t.toMillis() : 0;
+    targets.push(userRef);
     if (!best || when > best.when) best = { userRef, when };
   }
   if (!best) throw new Error('No dashboard user found in Firestore.');
+  console.log(`Dashboard users found: ${targets.length}.`);
   const col = best.userRef.collection('dashboard');
 
   const notify = parseDoc(await col.doc('notifySettings').get()) || {};
@@ -272,19 +279,22 @@ async function main() {
   // Stay under Firestore's doc size limit by dropping the furthest-out events.
   while (final.length && JSON.stringify(final).length > MAX_DOC_BYTES) final.splice(Math.floor(final.length * 0.9));
 
-  const same = JSON.stringify(final) === JSON.stringify(prevEvents) &&
-               JSON.stringify(errors) === JSON.stringify(prev.errors || []);
-  if (same) {
-    console.log(`No calendar changes (${final.length} events).`);
-  } else {
-    const payload = { updated: new Date(now).toISOString(), tz, events: final, errors, sources };
-    await col.doc('calendarFeed').set({
-      d: JSON.stringify(payload),
-      t: admin.firestore.FieldValue.serverTimestamp(),
-    });
-    const last = final.length ? final[final.length - 1].date : 'none';
-    console.log(`Wrote ${final.length} calendar events (through ${last}).`);
+  const payload = { updated: new Date(now).toISOString(), tz, events: final, errors, sources };
+  const doc = { d: JSON.stringify(payload), t: admin.firestore.FieldValue.serverTimestamp() };
+  let wrote = 0;
+  for (const userRef of targets) {
+    const ref = userRef.collection('dashboard').doc('calendarFeed');
+    const old = userRef === best.userRef ? prev : (parseDoc(await ref.get()) || {});
+    const same = JSON.stringify(final) === JSON.stringify(old.events || []) &&
+                 JSON.stringify(errors) === JSON.stringify(old.errors || []);
+    if (same) continue;
+    await ref.set(doc);
+    wrote++;
   }
+  const last = final.length ? final[final.length - 1].date : 'none';
+  console.log(wrote
+    ? `Wrote ${final.length} calendar events (through ${last}) to ${wrote} of ${targets.length} user(s).`
+    : `No calendar changes (${final.length} events).`);
   errors.forEach((e) => console.warn(e));
   // Fail the run loudly only if every configured source failed.
   const anyConfigured = urls.length || ttPath;
