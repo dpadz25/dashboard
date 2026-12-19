@@ -305,7 +305,11 @@
   // before we wrap them with sync behavior.
   const _setItem    = localStorage.setItem.bind(localStorage);
   const _removeItem = localStorage.removeItem.bind(localStorage);
-  const _getItem    = localStorage.getItem.bind(localStorage);
+  const _rawGetItem = localStorage.getItem.bind(localStorage);
+  // Values that didn't fit in a full localStorage are kept in memory (see
+  // safeSet), and every read, ours and the dashboard's, sees them first.
+  const memOnly     = new Map();
+  const _getItem    = function (k) { return memOnly.has(k) ? memOnly.get(k) : _rawGetItem(k); };
 
   /* ══════════════════════════════════════════════════════════════
      INIT
@@ -550,7 +554,7 @@
     clearTimeout(pushTimer); pushTimer = null;
     var keys = Array.from(queuedPush); queuedPush.clear();
     keys.forEach(function (key) {
-      var cur = unsaved.has(key) ? unsaved.get(key) : _getItem(key);
+      var cur = _getItem(key);
       if (cur !== null) sendOne(key, cur);
     });
   }
@@ -737,8 +741,7 @@
     // Only after the first cloud pull: startup code writes defaults while the
     // page loads, and those must not beat the real cloud copy.
     else if (ready && SYNCED_KEYS.has(key) && _getItem(key) !== value) setEdit(key, Date.now());
-    if (!safeSet(key, value) && SYNCED_KEYS.has(key)) unsaved.set(key, value);
-    else unsaved.delete(key);
+    safeSet(key, value);
     pushOne(key, value);       // also push to cloud
   };
 
@@ -748,9 +751,9 @@
      looked changed, then reverted on the next open. Now we clear out
      caches that rebuild themselves and try again; if it still won't fit,
      a banner says so, and synced keys still go to the cloud from memory
-     (`unsaved`) so the change isn't lost.
+     (`memOnly`, which reads see first) so nothing is lost this session.
      ─────────────────────────────────────────────────────────── */
-  var unsaved = new Map(), storageIsFull = false;
+  var storageIsFull = false;
   function isQuota(e) {
     return e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
   }
@@ -761,13 +764,14 @@
     }
   }
   function safeSet(key, value) {
-    try { _setItem(key, value); return true; }
+    try { _setItem(key, value); memOnly.delete(key); return true; }
     catch (e) {
       if (!isQuota(e)) throw e;
       freeSpace();
-      try { _setItem(key, value); return true; }
+      try { _setItem(key, value); memOnly.delete(key); return true; }
       catch (e2) {
         if (!isQuota(e2)) throw e2;
+        memOnly.set(key, value);
         console.error('[sync] storage full, could not save', key);
         storageIsFull = true;
         showFullBanner();
@@ -788,8 +792,11 @@
     document.body.appendChild(b);
   }
 
+  localStorage.getItem = function (key) { return _getItem(key); };
+
   localStorage.removeItem = function (key) {
     _removeItem(key);          // remove locally as normal
+    memOnly.delete(key);
     queuedPush.delete(key);
     setEdit(key, 0);
     if (isMergeKey(key)) _removeItem(TOMB_PREFIX + key);
