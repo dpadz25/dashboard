@@ -2721,12 +2721,20 @@ function getStarredDates() { return load('importantDates', []); }
 function getFeed() { const f = load('calendarFeed', null); return (f && typeof f === 'object') ? f : { events: [] }; }
 function getFeedEvents() {
   const evs = Array.isArray(getFeed().events) ? getFeed().events : [];
-  return evs.filter(e => e && e.date && e.label).map(e => ({ ...e, _kind: 'feed' }));
+  // Shared TimeTree events say whose they are: "D: Gym" (Delan), "J: Work" (Jo).
+  return evs.filter(e => e && e.date && e.label).map(e => ({
+    ...e, _kind: 'feed',
+    label: (e.src === 'timetree' && (e.who === 'D' || e.who === 'J')) ? `${e.who}: ${e.label}` : e.label,
+  }));
 }
 // Chip class for any calendar item (starred / timetree / everything else).
 function calChipCls(e) { return e._kind === 'starred' ? 'event' : (e.src === 'timetree' ? 'agenda-event tt' : 'agenda-event'); }
 // Per-event color from a TimeTree label (whose event it is), as a CSS var.
-function calChipStyle(e) { return e.color && /^#[0-9a-f]{6}$/i.test(e.color) ? ` style="--tt-color:${e.color};--tt-dim:${e.color}24"` : ''; }
+// --cc is the dot color the Sky/Forest themes use for week chips.
+function calChipStyle(e) {
+  if (e.color && /^#[0-9a-f]{6}$/i.test(e.color)) return ` style="--tt-color:${e.color};--tt-dim:${e.color}24;--cc:${e.color}"`;
+  return e.src === 'timetree' ? ` style="--cc:var(--tt-color)"` : '';
+}
 function getAllCalendarItems() {
   return [
     ...getFeedEvents(),
