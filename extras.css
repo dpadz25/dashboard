@@ -160,7 +160,6 @@
 
 /* crop and transform */
 .x-photo-img { overflow: hidden; }
-.x-photo-img img { will-change: transform; }
 .x-tf { display: flex; flex-direction: column; gap: 6px; }
 .x-tf input[type=range] { width: 100%; padding: 0; background: none; border: 0; accent-color: var(--accent); }
 .x-tf-btns { display: flex; gap: 6px; flex-wrap: wrap; }
