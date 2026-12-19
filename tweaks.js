@@ -31,11 +31,28 @@ const DEFAULTS = /*EDITMODE-BEGIN*/{
   "panelOpacity": 86
 }/*EDITMODE-END*/;
 
-let state = { ...DEFAULTS, ...(window.dashUtil.load('tweaksState', {})) };
-// The redesign only exists in Sky and Forest. A saved older theme (paper, amber, dusk) would show half-styled.
-if (state.theme !== 'sky' && state.theme !== 'forest') { state.theme = 'sky'; state.fontPinned = false; }
-// First time on a new theme: use its fonts unless a font was picked on purpose after this.
-if ((state.theme === 'sky' || state.theme === 'forest') && !state.fontPinned) state.fontPreset = 'theme';
+let state, stateRaw;
+function readState() {
+  stateRaw = localStorage.getItem('tweaksState');
+  state = { ...DEFAULTS, ...(window.dashUtil.load('tweaksState', {})) };
+  // The redesign only exists in Sky and Forest. A saved older theme (paper, amber, dusk) would show half-styled.
+  if (state.theme !== 'sky' && state.theme !== 'forest') { state.theme = 'sky'; state.fontPinned = false; }
+  // First time on a new theme: use its fonts unless a font was picked on purpose after this.
+  if ((state.theme === 'sky' || state.theme === 'forest') && !state.fontPinned) state.fontPreset = 'theme';
+}
+readState();
+// Settings changed on another device (cloud sync wrote tweaksState): pick them up so the
+// screen matches what's saved, and so the next tweak here doesn't push an old copy back.
+function reload() {
+  if (localStorage.getItem('tweaksState') === stateRaw) return;
+  readState();
+  applyState();
+  if (panelOpen) renderPanel();
+}
+function saveState() {
+  window.dashUtil.save('tweaksState', state);
+  stateRaw = localStorage.getItem('tweaksState');
+}
 let pageBg = null; // loaded from the image store once it's ready (see window load handler)
 
 let panelOpen = false;
@@ -206,7 +223,7 @@ function toggleSection(id, show) {
 }
 
 function persist() {
-  window.dashUtil.save('tweaksState', state);
+  saveState();
   applyState();
   renderPanel();
 }
@@ -230,7 +247,7 @@ function setMany(obj) {
 // Save without applying or re-rendering (the color picker already applied it live).
 function setQuiet(key, value) {
   state[key] = value;
-  window.dashUtil.save('tweaksState', state);
+  saveState();
 }
 
 // Lightweight live update for sliders — applies visual change & persists,
@@ -238,7 +255,7 @@ function setQuiet(key, value) {
 // Also updates the value label next to the slider.
 function setLive(key, value) {
   state[key] = value;
-  window.dashUtil.save('tweaksState', state);
+  saveState();
   applyBackgrounds();
   // Update the inline value label, if present.
   const panel = $('tweaksPanel');
@@ -657,7 +674,7 @@ window.addEventListener('message', e => {
   if (d.type === '__deactivate_edit_mode') close();
 });
 
-window.tweaks = { open, close, set: setKey, setLive, setMany, setQuiet, getState: () => state, resetData, uploadPageBg, uploadHeaderBg, clearPageBg, clearHeaderBg, uploadRailBg, clearRailBg, resetPageBgPosition, resetRailBgPosition, exportLooks, importLooks, refresh: renderPanel };
+window.tweaks = { open, close, set: setKey, setLive, setMany, setQuiet, getState: () => state, reload, resetData, uploadPageBg, uploadHeaderBg, clearPageBg, clearHeaderBg, uploadRailBg, clearRailBg, resetPageBgPosition, resetRailBgPosition, exportLooks, importLooks, refresh: renderPanel };
 
 window.addEventListener('load', async () => {
   try { await window.dashStore.ready; } catch (e) {}

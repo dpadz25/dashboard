@@ -36,6 +36,12 @@ Plain HTML/CSS/JS, no build step.
   and sends its current value 1s after the last change (4s max), and
   flushes right away when the page is hidden. A queued non-merged key
   ignores incoming remote values until it has been sent.
+- Non-merged keys (tweaksState, extrasPrefs, ...) get a device-local
+  stamp in `__syncLocalEdits` on every local change, cleared when the
+  cloud confirms the write. A cloud copy older than an unsent local change
+  is ignored and the local value re-sent (the "Tweaks setting didn't stay
+  on the phone" bug). tweaks.js keeps settings in memory, so `rerender()`
+  calls `window.tweaks.reload()` to pick up remote changes.
 
 ## Modules (script files)
 - `dashboard.js` — core widgets (planner, agenda, dates, goals, habits,
