@@ -719,3 +719,66 @@ html, body, .blocks, .blocks > .block { overflow-anchor: none; }
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
 }
+
+/* Agenda: same idea. The title and the tab strip stay put; inside the
+   body only the active view scrolls. Month also keeps its month nav and
+   weekday row pinned, so only the day grid scrolls. Views are shown by
+   clearing their inline display, so the display:flex here only applies
+   to the visible one. */
+.block[data-card-id="agenda"]:is(.block--fixed, .block--mscale) > .block-scale {
+  display: flex;
+  flex-direction: column;
+  padding-right: 0;
+}
+.block[data-card-id="agenda"]:is(.block--fixed, .block--mscale) > .block-scale > * { flex: 0 0 auto; }
+.block[data-card-id="agenda"]:is(.block--fixed, .block--mscale) > .block-scale > .agenda-body {
+  flex: 1 1 auto;
+  min-height: 96px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.block[data-card-id="agenda"]:is(.block--fixed, .block--mscale) .agenda-body > div {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.block[data-card-id="agenda"]:is(.block--fixed, .block--mscale) #agenda-month {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.block[data-card-id="agenda"]:is(.block--fixed, .block--mscale) #agenda-month > * { flex: 0 0 auto; }
+.block[data-card-id="agenda"]:is(.block--fixed, .block--mscale) #agenda-month > .cal-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+/* Tomorrow keeps its add row pinned at the bottom; only the item list scrolls. */
+.block[data-card-id="agenda"]:is(.block--fixed, .block--mscale) #agenda-tomorrow { overflow: hidden; }
+.block[data-card-id="agenda"]:is(.block--fixed, .block--mscale) #agenda-tomorrow > .tomorrow-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.block[data-card-id="agenda"]:is(.block--fixed, .block--mscale) #agenda-tomorrow .tmr-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.block[data-card-id="agenda"]:is(.block--fixed, .block--mscale) #agenda-tomorrow .tmr-add { flex: 0 0 auto; }
