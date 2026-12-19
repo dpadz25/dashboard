@@ -688,3 +688,34 @@ html, body, .blocks, .blocks > .block { overflow-anchor: none; }
 .note-slash-hint {
   width: 26px; text-align: center; font-weight: 700; font-size: 0.78rem; color: var(--muted);
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   PINNED HEADER LISTS (Planner, Life, Shopping)
+   In a sized card the whole wrapper used to scroll, so the title,
+   filters and add row slid up under the banner photo. For these three
+   cards only the list scrolls: the wrapper becomes a flex column, the
+   top rows keep their size, and the list takes the rest of the height.
+   The wrapper keeps overflow auto as a fallback, so if the top rows
+   alone are taller than the card it can still scroll instead of
+   hiding things.
+   ═══════════════════════════════════════════════════════════════ */
+.block:is(.block--fixed, .block--mscale):is([data-card-id="planner"], [data-card-id="life"], [data-card-id="shopping"]) > .block-scale {
+  display: flex;
+  flex-direction: column;
+  padding-right: 0;
+}
+.block:is(.block--fixed, .block--mscale):is([data-card-id="planner"], [data-card-id="life"], [data-card-id="shopping"]) > .block-scale > * {
+  flex: 0 0 auto;
+}
+.block:is(.block--fixed, .block--mscale):is([data-card-id="planner"], [data-card-id="life"], [data-card-id="shopping"]) > .block-scale > :is(.task-list, .life-list, .shopping-list) {
+  flex: 1 1 auto;
+  min-height: 96px;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding-right: 4px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
