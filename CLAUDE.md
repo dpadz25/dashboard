@@ -148,7 +148,8 @@ Plain HTML/CSS/JS, no build step.
 
 ## Calendar sync (Google + TimeTree)
 - `sync-calendar.yml` asks for a run every 30 min, 7 AM to 11 PM Eastern (no overnight runs, Delan's ask);
-  GitHub drops most scheduled runs here, so expect a few a day. Looks 400 days ahead.
+  GitHub drops most scheduled runs here, so expect a few a day. Looks 400 days ahead. Writes the feed to
+  every Firestore user with a plannerTasks doc (picking only the newest one left the agenda stuck).
 - Google: secret iCal links in Actions secret `GCAL_ICS_URLS` (one per line). TimeTree: no official API;
   the unofficial `timetree-exporter` signs in with secrets `TIMETREE_EMAIL`, `TIMETREE_PASSWORD`,
   `TIMETREE_CALENDAR_CODE`. If a source fails, its events from the last good run are kept.
