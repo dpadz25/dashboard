@@ -1,9 +1,39 @@
 [
   {
-    "id": "y9nxdenl",
-    "title": "Jake",
+    "id": "b54ma95x",
+    "title": "mary and carson party",
     "dueDate": "2026-12-19",
     "category": "General",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "w72mlmpd",
+    "title": "talk to aerin about hours",
+    "dueDate": "2026-12-19",
+    "category": "General",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "h42zjgfx",
+    "title": "finalize gift ideas for jo",
+    "dueDate": "2026-12-19",
+    "category": "General",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "okmhklta",
+    "title": "Psychodynamic reading or gift of therapy",
+    "dueDate": "2026-12-19",
+    "category": "Practicum",
     "type": "assignment",
     "priority": false,
     "completed": false,
@@ -40,64 +70,14 @@
     "repeat": ""
   },
   {
-    "id": "okmhklta",
-    "title": "Psychodynamic reading or gift of therapy",
-    "dueDate": "2026-12-19",
+    "id": "5g5a55va",
+    "title": "Student and staff meeting",
+    "dueDate": "2026-12-21",
     "category": "Practicum",
     "type": "assignment",
     "priority": false,
     "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "h42zjgfx",
-    "title": "finalize gift ideas for jo",
-    "dueDate": "2026-12-19",
-    "category": "General",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "925zkku5",
-    "title": "schedule with xavier",
-    "dueDate": "2026-12-19",
-    "category": "Practicum",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "bt5064zh",
-    "title": "idarmy session",
-    "dueDate": "2026-12-19",
-    "category": "Practicum",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "b54ma95x",
-    "title": "mary and carson party",
-    "dueDate": "2026-12-19",
-    "category": "General",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "w72mlmpd",
-    "title": "talk to aerin about hours",
-    "dueDate": "2026-12-19",
-    "category": "General",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
+    "repeat": "weekly"
   },
   {
     "id": "o9jwa4gn",
@@ -108,15 +88,5 @@
     "priority": false,
     "completed": false,
     "repeat": ""
-  },
-  {
-    "id": "5g5a55va",
-    "title": "Student and staff meeting",
-    "dueDate": "2026-12-21",
-    "category": "Practicum",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": "weekly"
   }
 ]
