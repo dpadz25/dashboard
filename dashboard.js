@@ -2832,8 +2832,10 @@ function renderMonthView() {
     c.onclick = (e) => { e.stopPropagation(); quickAddToDay(dStr, e); };
     let chips = '';
     dayTasks.slice(0,3).forEach(t => { chips += `<div class="cal-task-chip ${getCategory(t.type)}">${esc(t.text)}</div>`; });
-    dayEvents.slice(0,1).forEach(e => { chips += `<div class="cal-task-chip ${calChipCls(e)}"${calChipStyle(e)}>${e._kind==='starred'?'★ ':''}${esc(e.label)}</div>`; });
-    if (dayTasks.length > 3) chips += `<div class="cal-task-chip default">+${dayTasks.length-3} more</div>`;
+    // Up to 3 events a day (synced calendars can put several on one day).
+    dayEvents.sort((x, y) => (x.start || '').localeCompare(y.start || '')).slice(0,3).forEach(e => { chips += `<div class="cal-task-chip ${calChipCls(e)}"${calChipStyle(e)}>${e._kind==='starred'?'★ ':''}${esc(e.label)}</div>`; });
+    const moreN = Math.max(0, dayTasks.length - 3) + Math.max(0, dayEvents.length - 3);
+    if (moreN) chips += `<div class="cal-task-chip default">+${moreN} more</div>`;
     c.innerHTML = `<div class="cal-cell-num">${d}</div><div class="cal-cell-tasks">${chips}</div>`;
     grid.appendChild(c);
   }
