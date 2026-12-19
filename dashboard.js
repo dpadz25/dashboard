@@ -629,7 +629,7 @@ function pickSideRailBg(done) {
     if (!file) return;
     // Side rail spans full viewport height — needs a high-res source so
     // it stays sharp when scaled to cover the column and zoomed in.
-    compressImage(file, 4200, dataUrl => {
+    compressImage(file, IMG_CAPS.sideRailBg, dataUrl => {
       window.dashStore.set('sideRailBg', dataUrl);
       applySideRailBg();
       if (typeof done === 'function') done();
@@ -3663,7 +3663,83 @@ function cssUrl(key, dataUrl) {
   _cssObjUrls[key] = { url, src: dataUrl };
   return url;
 }
-window.dashImg = { compressImage, cssUrl };
+/* Photos used to be saved very large (page background up to ~4600px, card
+   photos 3000px). A decoded 4600x3000 photo is ~55MB of memory, and on iPhone
+   that pushed the page past its memory budget, so Safari dropped photos and
+   cards while scrolling and redrew them a moment later (the blank flash).
+   These caps are still sharper than any screen shows them, zoom included. */
+const IMG_CAPS = { pageBg: 3200, sideRailBg: 3200, notesBg: 3200, cardimg: 2400 };
+function capFor(key) {
+  if (IMG_CAPS[key]) return IMG_CAPS[key];
+  if (key.startsWith('cardimg:')) return IMG_CAPS.cardimg;
+  return 0;
+}
+// Re-encode a stored data URL so its longest side is at most maxDim.
+// Resolves to the smaller data URL, or null when it is already small enough.
+function shrinkDataUrl(dataUrl, maxDim) {
+  return new Promise((resolve) => {
+    const m = /^data:image\/(jpeg|jpg|png|webp);/i.exec(dataUrl || '');
+    if (!m) return resolve(null); // GIFs and anything unusual stay as they are
+    const img = new Image();
+    img.onerror = () => resolve(null);
+    img.onload = () => {
+      try {
+        const w0 = img.naturalWidth, h0 = img.naturalHeight;
+        const ratio = maxDim / Math.max(w0, h0);
+        if (!(ratio < 1)) return resolve(null);
+        const w = Math.max(1, Math.round(w0 * ratio)), h = Math.max(1, Math.round(h0 * ratio));
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, w, h);
+        const out = m[1].toLowerCase() === 'png' ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.92);
+        canvas.width = canvas.height = 0; // free the bitmap right away (iOS)
+        resolve(out && out.length > 32 ? out : null);
+      } catch (e) { resolve(null); }
+    };
+    img.src = dataUrl;
+  });
+}
+// One time per device: shrink photos saved before the caps existed. Runs a few
+// seconds after load, one photo at a time, so it never slows the first paint.
+async function shrinkStoredImages() {
+  const FLAG = 'imgShrunk_v1';
+  try { if (localStorage.getItem(FLAG)) return; } catch (e) { return; }
+  try { await dashStore.ready; } catch (e) {}
+  let changed = 0;
+  for (const [key, val] of dashStore.entries()) {
+    const cap = capFor(key);
+    if (!cap || typeof val !== 'string') continue;
+    const smaller = await shrinkDataUrl(val, cap);
+    if (smaller && dashStore.getCached(key) === val) { await dashStore.set(key, smaller); changed++; }
+  }
+  try { localStorage.setItem(FLAG, '1'); } catch (e) {}
+  if (changed) {
+    applyAllCardBgs();
+    window.dispatchEvent(new CustomEvent('dash:images-shrunk'));
+  }
+}
+setTimeout(() => { shrinkStoredImages().catch(() => {}); }, 5000);
+
+/* Wait (up to `ms`) until the photos on screen are decoded, so the loading
+   screen lifts onto finished cards instead of photos popping in after. */
+function whenDecoded(ms) {
+  const jobs = [];
+  document.querySelectorAll('img.card-bg-img, .x-photo-img img').forEach((img) => {
+    if (img.src && img.decode) jobs.push(img.decode().catch(() => {}));
+  });
+  const page = dashStore.getCached('pageBg');
+  if (page) {
+    const im = new Image();
+    im.src = cssUrl('pageBg', page); // same URL tweaks.js uses, so this warms it
+    if (im.decode) jobs.push(im.decode().catch(() => {}));
+  }
+  if (!jobs.length) return Promise.resolve();
+  return Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, ms || 1500))]);
+}
+window.dashImg = { compressImage, cssUrl, whenDecoded };
 
 // ─── PER-CARD BACKGROUNDS ─────────────────────────────────────
 /* Each .card with [data-card-id] gets its own optional bg image,
@@ -3757,7 +3833,10 @@ function applyCardBg(el) {
       el.insertBefore(layer, el.firstChild);
     }
     const img = layer.querySelector('img');
-    if (img.src !== imgSrc) img.src = imgSrc;
+    // A blob URL, not the data URL itself: Safari keeps one decoded copy per
+    // URL and doesn't have to re-parse a multi-MB string on every re-apply.
+    const url = cssUrl(cardImgKey(id), imgSrc) || imgSrc;
+    if (img.src !== url) img.src = url;
     const intensity = cfg.intensity ?? CARD_BG_DEFAULTS.intensity;
     const posX = cfg.posX ?? CARD_BG_DEFAULTS.posX;
     const posY = cfg.posY ?? CARD_BG_DEFAULTS.posY;
@@ -3827,7 +3906,7 @@ function pickCardImage(id) {
   input.onchange = e => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    compressImage(file, 3000, dataUrl => {
+    compressImage(file, IMG_CAPS.cardimg, dataUrl => {
       const cur = getCardBg(id) || { ...CARD_BG_DEFAULTS };
       cur.hasImg = true; cur.off = false;
       delete cur.img;
@@ -3867,6 +3946,7 @@ function resetCardBgPosition(id) {
 }
 
 function clearCardBg(id) {
+  cssUrl(cardImgKey(id), null); // release the old photo's blob URL
   window.dashStore.del(cardImgKey(id));
   const prevCfg = getCardBg(id);
   saveCardBg(id, prevCfg && prevCfg.dark ? { dark: true } : null);

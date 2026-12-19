@@ -880,10 +880,10 @@
 
 <script src="firebase-sync.js?v=17"></script>
 <script src="icons.js?v=2"></script>
-<script src="dashboard.js?v=59"></script>
+<script src="dashboard.js?v=60"></script>
 <script src="extras.js?v=37"></script>
 <script src="palette.js?v=1"></script>
-<script src="tweaks.js?v=19"></script>
+<script src="tweaks.js?v=20"></script>
 <script src="noteeditor.js?v=4"></script>
 <script src="blocks.js?v=19"></script>
 <script src="widgets.js?v=4"></script>
@@ -892,7 +892,7 @@
 <script src="stickers.js?v=2"></script>
 <script src="library.js?v=1"></script>
 <script src="today.js?v=9"></script>
-<script src="notes.js?v=8"></script>
+<script src="notes.js?v=9"></script>
 <script src="search.js?v=2"></script>
 <script src="daystrip.js?v=4"></script>
 <script src="notify.js?v=3"></script>
@@ -905,6 +905,9 @@
     if (window.stickers) window.stickers.boot();
     if (window.daystrip) window.daystrip.render();
   })().catch(function (e) { console.error('[boot]', e); })
+    // Let on-screen photos finish decoding (max 1.5s) so they don't pop in after the loader.
+    .then(function () { return window.dashImg && window.dashImg.whenDecoded ? window.dashImg.whenDecoded(1500) : null; })
+    .catch(function () {})
     .then(function () { if (window.bootLoader) window.bootLoader.done('boot'); });
 </script>
 

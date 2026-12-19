@@ -278,9 +278,9 @@ function uploadPageBg() {
   input.onchange = e => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    // Generous size so the background stays sharp at full-bleed
-    // — and even sharper when the user zooms in via the resize controls.
-    compressImage(file, 6000, dataUrl => {
+    // 3200px is sharper than any screen shows it; bigger photos made iPhone
+    // run out of memory and flash cards blank while scrolling.
+    compressImage(file, 3200, dataUrl => {
       pageBg = dataUrl;
       window.dashStore.set('pageBg', dataUrl);
       applyBackgrounds();
@@ -675,6 +675,12 @@ window.addEventListener('message', e => {
 });
 
 window.tweaks = { open, close, set: setKey, setLive, setMany, setQuiet, getState: () => state, reload, resetData, uploadPageBg, uploadHeaderBg, clearPageBg, clearHeaderBg, uploadRailBg, clearRailBg, resetPageBgPosition, resetRailBgPosition, exportLooks, importLooks, refresh: renderPanel };
+
+// dashboard.js shrank oversized saved photos: pick up the smaller page photo.
+window.addEventListener('dash:images-shrunk', () => {
+  pageBg = window.dashStore.getCached('pageBg');
+  applyBackgrounds();
+});
 
 window.addEventListener('load', async () => {
   try { await window.dashStore.ready; } catch (e) {}
