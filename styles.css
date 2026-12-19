@@ -2416,7 +2416,9 @@ button.days-pill:hover { filter: brightness(1.25); }
 .tweak-fab svg { width: 18px; height: 18px; }
 
 /* ── ANIMATIONS ─────────────────────────────────────────────── */
-.fade-in { opacity: 0; animation: fadeUp 0.55s var(--ease) forwards; }
+/* backwards, not forwards: a finished animation is let go instead of held,
+   so each card doesn't stay a separate GPU layer (blank flashes on iPhone). */
+.fade-in { animation: fadeUp 0.55s var(--ease) backwards; }
 .s1 { animation-delay: 0.04s; }
 .s2 { animation-delay: 0.10s; }
 .s3 { animation-delay: 0.16s; }
@@ -3713,7 +3715,6 @@ button.days-pill:hover { filter: brightness(1.25); }
   object-fit: cover;
   display: block;
   transition: transform 0.18s var(--ease), object-position 0.18s var(--ease);
-  will-change: transform;
 }
 
 /* legibility scrim above the image */

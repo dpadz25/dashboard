@@ -69,7 +69,7 @@ function pickPhoto() {
   input.onchange = (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    window.dashImg.compressImage(file, 4200, (dataUrl) => {
+    window.dashImg.compressImage(file, 3200, (dataUrl) => {
       window.dashStore.set(BG_KEY, dataUrl);
       syncBackdrop(); renderBgPanel(true);
     });

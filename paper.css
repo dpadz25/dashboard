@@ -222,11 +222,11 @@ body.stickers-arranging .block.sticker-target { outline: 0 !important; box-shado
 @keyframes x-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes x-pop { 0% { transform: scale(.82); } 55% { transform: scale(1.08); } 100% { transform: scale(1); } }
 :is([data-theme="sky"],[data-theme="forest"]) #agenda-week, :is([data-theme="sky"],[data-theme="forest"]) #agenda-tomorrow, :is([data-theme="sky"],[data-theme="forest"]) #agenda-habits,
-:is([data-theme="sky"],[data-theme="forest"]) #agenda-month, :is([data-theme="sky"],[data-theme="forest"]) #agenda-schedule, :is([data-theme="sky"],[data-theme="forest"]) #agenda-events { animation: x-rise .32s cubic-bezier(.2,.7,.2,1) both; }
+:is([data-theme="sky"],[data-theme="forest"]) #agenda-month, :is([data-theme="sky"],[data-theme="forest"]) #agenda-schedule, :is([data-theme="sky"],[data-theme="forest"]) #agenda-events { animation: x-rise .32s cubic-bezier(.2,.7,.2,1) backwards; }
 
 /* ── agenda: Tomorrow list ── */
 :is([data-theme="sky"],[data-theme="forest"]) .tmr-list { display: flex; flex-direction: column; border-top: 1px solid var(--border); }
-.tmr-row { display: grid; grid-template-columns: 110px 1fr auto; gap: 14px; align-items: start; padding: 14px 6px 14px 2px; border-bottom: 1px solid var(--border); animation: x-rise .34s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 50ms); transition: background .2s, padding .2s; border-radius: 0; }
+.tmr-row { display: grid; grid-template-columns: 110px 1fr auto; gap: 14px; align-items: start; padding: 14px 6px 14px 2px; border-bottom: 1px solid var(--border); animation: x-rise .34s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 50ms); transition: background .2s, padding .2s; border-radius: 0; }
 .tmr-row:hover { background: color-mix(in srgb, var(--surface2) 55%, transparent); padding-left: 8px; }
 .tmr-when { font: 700 .88rem/1.4 var(--font-b); color: var(--text); padding-top: 2px; }
 .tmr-title { font: 700 1.1rem/1.3 var(--font-b); color: var(--text); overflow-wrap: anywhere; }
@@ -249,10 +249,10 @@ body.stickers-arranging .block.sticker-target { outline: 0 !important; box-shado
 :is([data-theme="sky"],[data-theme="forest"]) .hh-grid { display: grid; grid-template-columns: minmax(96px, 150px) repeat(7, minmax(0, 1fr)); gap: 8px; align-items: center; padding-top: 6px; }
 .hh-day { text-align: center; font: 700 .76rem var(--font-b); letter-spacing: .04em; color: var(--text-s, var(--muted)); padding-bottom: 4px; }
 .hh-day.is-today { color: var(--accent); }
-.hh-name { display: flex; align-items: center; gap: 10px; font: 500 1rem var(--font-b); color: var(--text); min-width: 0; animation: x-rise .34s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+.hh-name { display: flex; align-items: center; gap: 10px; font: 500 1rem var(--font-b); color: var(--text); min-width: 0; animation: x-rise .34s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
 .hh-name i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
 .hh-cell { height: 40px; border: 0; border-radius: 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: #fff;
-  background: color-mix(in srgb, var(--hc) 20%, var(--card)); animation: x-rise .34s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 28ms);
+  background: color-mix(in srgb, var(--hc) 20%, var(--card)); animation: x-rise .34s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 28ms);
   transition: background .22s, transform .15s, box-shadow .2s; }
 .hh-cell:hover:not(:disabled) { transform: translateY(-2px); background: color-mix(in srgb, var(--hc) 34%, var(--card)); box-shadow: 0 6px 14px color-mix(in srgb, var(--hc) 30%, transparent); }
 .hh-cell:active:not(:disabled) { transform: scale(.94); }

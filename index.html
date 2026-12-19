@@ -14,12 +14,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,400;12..96,700;12..96,800&family=Inter:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Hanken+Grotesk:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=40">
-  <link rel="stylesheet" href="blocks.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=41">
+  <link rel="stylesheet" href="blocks.css?v=17">
   <link rel="stylesheet" href="widgets.css?v=7">
-  <link rel="stylesheet" href="redesign.css?v=5">
-  <link rel="stylesheet" href="paper.css?v=23">
-  <link rel="stylesheet" href="extras.css?v=13">
+  <link rel="stylesheet" href="redesign.css?v=6">
+  <link rel="stylesheet" href="paper.css?v=24">
+  <link rel="stylesheet" href="extras.css?v=14">
   <link rel="stylesheet" href="polish.css?v=26">
   <link rel="stylesheet" href="palette.css?v=1">
   <script>/* color theme before first paint (see palette.js) */try{var _p=JSON.parse(localStorage.getItem('paletteCache')||'null'),_s=JSON.parse(localStorage.getItem('tweaksState')||'{}')||{};if(_p&&_p.css&&_s.palette&&_s.palette===_p.id){var _e=document.createElement('style');_e.id='palStyle';_e.textContent=_p.css;document.head.appendChild(_e);document.documentElement.setAttribute('data-palette',_p.id);if(_p.dark)document.documentElement.classList.add('x-dark')}}catch(e){}</script>
@@ -189,6 +189,9 @@
       bar.style.transform = 'scaleX(1)';
       el.classList.add('bl-out');
       document.documentElement.classList.remove('bl-loading');
+      // Cards get a short rise as the loader lifts (redesign.css), then stop.
+      document.documentElement.classList.add('x-enter');
+      setTimeout(function () { document.documentElement.classList.remove('x-enter'); }, 900);
       setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 700);
     }
     function check() {
@@ -878,10 +881,10 @@
 
 <script src="firebase-sync.js?v=17"></script>
 <script src="icons.js?v=2"></script>
-<script src="dashboard.js?v=60"></script>
+<script src="dashboard.js?v=61"></script>
 <script src="extras.js?v=37"></script>
 <script src="palette.js?v=1"></script>
-<script src="tweaks.js?v=19"></script>
+<script src="tweaks.js?v=20"></script>
 <script src="noteeditor.js?v=4"></script>
 <script src="blocks.js?v=19"></script>
 <script src="widgets.js?v=4"></script>
@@ -890,7 +893,7 @@
 <script src="stickers.js?v=2"></script>
 <script src="library.js?v=1"></script>
 <script src="today.js?v=9"></script>
-<script src="notes.js?v=8"></script>
+<script src="notes.js?v=9"></script>
 <script src="search.js?v=2"></script>
 <script src="daystrip.js?v=4"></script>
 <script src="notify.js?v=3"></script>
@@ -903,6 +906,9 @@
     if (window.stickers) window.stickers.boot();
     if (window.daystrip) window.daystrip.render();
   })().catch(function (e) { console.error('[boot]', e); })
+    // Let on-screen photos finish decoding (max 1.5s) so they don't pop in after the loader.
+    .then(function () { return window.dashImg && window.dashImg.whenDecoded ? window.dashImg.whenDecoded(1500) : null; })
+    .catch(function () {})
     .then(function () { if (window.bootLoader) window.bootLoader.done('boot'); });
 </script>
 
