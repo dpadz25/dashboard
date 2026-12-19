@@ -814,7 +814,14 @@
      syncs to Firestore. The rest of the dashboard code doesn't
      need to know about Firebase at all.
      ══════════════════════════════════════════════════════════════ */
-  localStorage.setItem = function (key, value) {
+  // Installed on Storage.prototype, not on the localStorage object itself.
+  // Safari (the iPhone app) treats `localStorage.setItem = fn` as saving an
+  // item NAMED "setItem" instead of replacing the method, so on the phone
+  // the hook never ran: changes there were saved locally but never sent to
+  // the cloud, and the next pull put the old cloud copy back ("Tweaks
+  // settings don't stay"). Chrome allowed the old way, so the laptop worked.
+  function syncedSetItem(key, value) {
+    key = String(key); value = String(value);
     // For merged keys: stamp modified times on changed items and record
     // tombstones for items that just got deleted, before storing.
     if (isMergeKey(key)) value = stampAndTrack(key, _getItem(key), value);
@@ -825,7 +832,7 @@
     else if ((ready || signedOut) && SYNCED_KEYS.has(key) && _getItem(key) !== value) setEdit(key, Date.now());
     safeSet(key, value);
     pushOne(key, value);       // also push to cloud
-  };
+  }
 
   /* ── Full storage ────────────────────────────────────────────
      Safari gives a site about 5 MB of localStorage. Once it is full,
@@ -874,9 +881,8 @@
     document.body.appendChild(b);
   }
 
-  localStorage.getItem = function (key) { return _getItem(key); };
-
-  localStorage.removeItem = function (key) {
+  function syncedRemoveItem(key) {
+    key = String(key);
     _removeItem(key);          // remove locally as normal
     memOnly.delete(key);
     queuedPush.delete(key);
@@ -886,7 +892,22 @@
     if (db && user && SYNCED_KEYS.has(key)) {
       userCol().doc(key).delete().catch(function () {});
     }
-  };
+  }
+
+  var hookOk = false;
+  (function installHooks() {
+    var proto = window.Storage && Storage.prototype;
+    if (!proto) return;
+    var origSet = proto.setItem, origGet = proto.getItem, origRemove = proto.removeItem;
+    proto.setItem = function (k, v) { return this === localStorage ? syncedSetItem(k, v) : origSet.call(this, k, v); };
+    proto.getItem = function (k) { return this === localStorage ? _getItem(String(k)) : origGet.call(this, k); };
+    proto.removeItem = function (k) { return this === localStorage ? syncedRemoveItem(k) : origRemove.call(this, k); };
+    hookOk = localStorage.setItem === proto.setItem;
+    // Clean up the junk items the old instance-assignment created on Safari.
+    ['setItem', 'getItem', 'removeItem'].forEach(function (k) {
+      try { if (_rawGetItem(k) !== null) _removeItem(k); } catch (_) {}
+    });
+  })();
 
   /* ══════════════════════════════════════════════════════════════
      HELPERS
@@ -961,6 +982,7 @@
     var probeBack = _rawGetItem('__syncProbe');
     out.push('page: ' + ((document.querySelector('script[src*="firebase-sync.js"]') || {}).src || '').split('?')[1]);
     out.push('standalone app: ' + (!!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches))));
+    out.push('save hook: ' + (hookOk && localStorage.setItem === Storage.prototype.setItem ? 'ok' : 'NOT INSTALLED'));
     out.push('ever signed in here: ' + !!_rawGetItem('__syncEverSignedIn'));
     out.push('signed in: ' + !!user + ', first pull done: ' + ready + ', online: ' + navigator.onLine);
     if (user) out.push('account: ' + String(user.email || '?').replace(/^(.{3}).*@/, '$1…@') + ' (id ' + String(user.uid).slice(0, 6) + ')');
