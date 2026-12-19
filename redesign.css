@@ -263,13 +263,18 @@
 [data-theme="sky"] body::before, [data-theme="sky"] body::after, [data-theme="forest"] body::before, [data-theme="forest"] body::after { display: none; }
 
 /* ── MOTION (toggle: body.x-motion, set by extras.js) ─────────── */
-@keyframes sky-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes sky-slide { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+/* Entrance motion only plays for a moment after the loading screen lifts
+   (html.x-enter, set by the loader in index.html), never on later re-renders
+   such as a sync, and it moves without fading so nothing is ever invisible.
+   It used to fade every card and task from 0 opacity and hold the animation
+   forever ("both"), which kept 14+ extra GPU layers alive and made cards and
+   photos flash blank while scrolling on iPhone. */
+@keyframes sky-rise { from { transform: translateY(14px); } to { transform: none; } }
+@keyframes sky-slide { from { transform: translateX(-8px); } to { transform: none; } }
 @keyframes sky-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
-@keyframes sky-drift { from { background-position: 0 0; } to { background-position: 0 100%; } }
-[data-theme="sky"] body.x-motion { animation: sky-drift 60s ease-in-out infinite alternate; }
-[data-theme="sky"] body.x-motion .block, [data-theme="forest"] body.x-motion .block { animation: sky-rise .6s cubic-bezier(.2,.7,.2,1) both; }
-[data-theme="sky"] body.x-motion .task-item, [data-theme="forest"] body.x-motion .task-item { animation: sky-slide .35s ease backwards; }
+[data-theme="sky"] .block.fade-in, [data-theme="forest"] .block.fade-in { animation: none; }
+html.x-enter[data-theme="sky"] body.x-motion .block, html.x-enter[data-theme="forest"] body.x-motion .block { animation: sky-rise .6s cubic-bezier(.2,.7,.2,1); }
+html.x-enter[data-theme="sky"] body.x-motion .task-item, html.x-enter[data-theme="forest"] body.x-motion .task-item { animation: sky-slide .35s ease; }
 [data-theme="sky"] body.x-motion .tcheck.checked, [data-theme="forest"] body.x-motion .tcheck.checked { animation: sky-pop .4s ease; }
 [data-theme="sky"] body.x-motion .ds-day:hover { transform: translateY(-3px); }
 /* with motion off, the new themes must still show their cards */
