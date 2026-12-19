@@ -2013,6 +2013,7 @@ function lifeLabel(item) {
   return p ? p.name : 'General';
 }
 
+const LIFE_CHIP_COLORS = ['#f28b6c', '#6fb1f2', '#b996f0', '#5fcdbd', '#f08bbd', '#f5a35c', '#8f9ff5', '#b6d86a', '#e7d36a', '#78d0f0'];
 function renderLife() {
   const el = $('lifeList');
   if (!el) return;
@@ -2027,9 +2028,11 @@ function renderLife() {
   const counts = {};
   getLife().forEach(i => { if (!i.done) counts[i.cat || 'general'] = (counts[i.cat || 'general'] || 0) + 1; });
   const totalLeft = getLife().filter(i => !i.done && i.cat !== 'packing').length;
-  const tabBtn = (id, name, n) => `<button class="life-tab${tab === id ? ' active' : ''}" onclick="window.dash.setLifeTab('${id}')">${esc(name)}${n ? `<span class="life-tab-n">${n}</span>` : ''}</button>`;
+  // Each filter gets its own color, shown when it's the selected one.
+  const tabBtn = (id, name, n, color) => `<button class="life-tab${tab === id ? ' active' : ''}" style="--chip:${color}" onclick="window.dash.setLifeTab('${id}')">${esc(name)}${n ? `<span class="life-tab-n">${n}</span>` : ''}</button>`;
   const starLeft = getLife().filter(i => i.star && !i.done).length;
-  $('lifeTabs').innerHTML = tabBtn('all', 'All', totalLeft) + tabBtn('starred', '★ Starred', starLeft) + lifePages().map(p => tabBtn(p.id, p.name, counts[p.id])).join('')
+  $('lifeTabs').innerHTML = tabBtn('all', 'All', totalLeft, '#8fcf72') + tabBtn('starred', '★ Starred', starLeft, '#f2c14e')
+    + lifePages().map((p, i) => tabBtn(p.id, p.name, counts[p.id], LIFE_CHIP_COLORS[i % LIFE_CHIP_COLORS.length])).join('')
     + `<button class="life-tab add" onclick="window.dash.addLifePage()" title="New filter">+</button>`;
 
   // packing sub-list pills
@@ -4077,8 +4080,14 @@ function measureBgStrip(el) {
   const scale = el.querySelector(':scope > .block-scale') || el;
   // Cards with a big headline number (Practicum hours) keep that number inside the photo too.
   const hd = scale.querySelector('.x-hr-top') || [...scale.children].find(c => c.matches('.sec-label-row, .x-head, .planner-head, .sec-label, .card-head'));
+  // Life's filter chips sit fully inside the photo, on the solid line that ends it.
+  const shelf = scale.querySelector(':scope > .life-tabs');
   let h = 78;
-  if (hd) {
+  if (shelf && shelf.offsetHeight) {
+    const er = el.getBoundingClientRect(), sr = shelf.getBoundingClientRect();
+    const z = el.offsetWidth ? er.width / el.offsetWidth : 1;
+    h = Math.max(78, (sr.bottom - er.top) / z);
+  } else if (hd) {
     const er = el.getBoundingClientRect(), hr = hd.getBoundingClientRect();
     const z = el.offsetWidth ? er.width / el.offsetWidth : 1;
     h = Math.max(78, (hr.bottom - er.top) / z + (hd.matches('.x-hr-top') ? 18 : 16));
