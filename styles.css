@@ -6419,3 +6419,36 @@ html[data-theme="dusk"]:has(body.notes-open), html[data-theme="dusk"] body.notes
 
 /* The floating + and Tweaks buttons would sit on top of the sheet. */
 body:has(#calDaySheet.open) :is(.x-fab, .tweak-fab) { display: none !important; }
+
+/* ── LIFE FILTER SHELF ─────────────────────────────────────────
+   The filter chips sit in one row on a solid dark line. With a banner
+   photo the photo ends exactly at that line (measureBgStrip), so the
+   chips are fully inside the photo, never half in and half out. Each
+   chip fills with its own color (--chip, set in renderLife) when it's
+   the selected filter. */
+.life-tabs {
+  align-items: center;
+  gap: 0.35rem;
+  padding: 2px 0 7px;
+  margin-bottom: 0.75rem;
+  border-bottom: 2px solid #111;
+}
+.life-tab { position: relative; z-index: 1; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+.life-tab:not(.add):hover { border-color: var(--chip, var(--border2)); }
+.life-tab.active,
+.card .life-tab.active {
+  background: var(--chip, var(--green)) !important;
+  border-color: var(--chip, var(--green)) !important;
+  color: #17130f !important;
+  font-weight: 600;
+}
+.life-tab.active .life-tab-n { opacity: 0.75; }
+/* on the photo: frosted dark chips with white text so every chip reads the same */
+.card[data-has-bg="1"][data-bg-look="banner"] .life-tab:not(.active) {
+  background: rgba(18,12,22,0.5);
+  border-color: rgba(255,255,255,0.22);
+  color: #fff;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.card[data-has-bg="1"][data-bg-look="banner"] .life-tab:not(.active):not(.add):hover { border-color: var(--chip); background: rgba(18,12,22,0.62); }
