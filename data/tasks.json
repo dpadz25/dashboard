@@ -1,28 +1,8 @@
 [
   {
-    "id": "mhig81ym",
-    "title": "Gift of therapy for session and plan session kind of",
-    "dueDate": "2026-12-16",
-    "category": "Practicum",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "7zrca9vt",
-    "title": "Clean room urgency and reward",
-    "dueDate": "2026-12-16",
-    "category": "General",
-    "type": "priority",
-    "priority": true,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "ubbpaf4t",
-    "title": "Fold clothes urgency and reward",
-    "dueDate": "2026-12-16",
+    "id": "b54ma95x",
+    "title": "mary and carson party",
+    "dueDate": "2026-12-19",
     "category": "General",
     "type": "assignment",
     "priority": false,
@@ -30,19 +10,9 @@
     "repeat": ""
   },
   {
-    "id": "okmhklta",
-    "title": "Psychodynamic reading or gift of therapy",
-    "dueDate": "2026-12-16",
-    "category": "Practicum",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "xusu98is",
-    "title": "session note submit for jayden",
-    "dueDate": "2026-12-16",
+    "id": "w72mlmpd",
+    "title": "talk to aerin about hours",
+    "dueDate": "2026-12-19",
     "category": "General",
     "type": "assignment",
     "priority": false,
@@ -52,18 +22,8 @@
   {
     "id": "h42zjgfx",
     "title": "finalize gift ideas for jo",
-    "dueDate": "2026-12-16",
+    "dueDate": "2026-12-19",
     "category": "General",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "anycllfo",
-    "title": "finish intake form for noah",
-    "dueDate": "2026-12-16",
-    "category": "Practicum",
     "type": "assignment",
     "priority": false,
     "completed": false,
@@ -72,7 +32,7 @@
   {
     "id": "925zkku5",
     "title": "schedule with xavier",
-    "dueDate": "2026-12-16",
+    "dueDate": "2026-12-19",
     "category": "Practicum",
     "type": "assignment",
     "priority": false,
@@ -82,7 +42,7 @@
   {
     "id": "bt5064zh",
     "title": "idarmy session",
-    "dueDate": "2026-12-16",
+    "dueDate": "2026-12-19",
     "category": "Practicum",
     "type": "assignment",
     "priority": false,
@@ -90,9 +50,9 @@
     "repeat": ""
   },
   {
-    "id": "c1gvnqor",
-    "title": "inform drk and henry about ed",
-    "dueDate": "2026-12-16",
+    "id": "okmhklta",
+    "title": "Psychodynamic reading or gift of therapy",
+    "dueDate": "2026-12-19",
     "category": "Practicum",
     "type": "assignment",
     "priority": false,
@@ -100,9 +60,29 @@
     "repeat": ""
   },
   {
-    "id": "o9jwa4gn",
-    "title": "Dream reading catch up",
-    "dueDate": "2026-12-21",
+    "id": "mhig81ym",
+    "title": "Gift of therapy for session and plan session kind of",
+    "dueDate": "2026-12-19",
+    "category": "Practicum",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "7zrca9vt",
+    "title": "Clean room urgency and reward",
+    "dueDate": "2026-12-19",
+    "category": "General",
+    "type": "priority",
+    "priority": true,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "ubbpaf4t",
+    "title": "Fold clothes urgency and reward",
+    "dueDate": "2026-12-19",
     "category": "General",
     "type": "assignment",
     "priority": false,
@@ -118,5 +98,15 @@
     "priority": false,
     "completed": false,
     "repeat": "weekly"
+  },
+  {
+    "id": "o9jwa4gn",
+    "title": "Dream reading catch up",
+    "dueDate": "2026-12-21",
+    "category": "General",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
   }
 ]
