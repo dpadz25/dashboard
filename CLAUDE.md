@@ -94,6 +94,14 @@ Plain HTML/CSS/JS, no build step.
   Customize sheet in today.js. Section ids: strip, focus, due, rhythm, habits, dailies, events, people,
   goals. Plain object, last-write-wins (not in ID_ARRAY_KEYS/BUCKET_KEYS on purpose).
 - `notifySettings` — {enabled, time1, time2, tz} (times 'HH:MM', tz IANA)
+- `calendarFeed` — {updated, tz, events:[{id, label, date, start?, end?, src:'gcal'|'timetree', cal, color?, tag?, k?}], errors}.
+  TimeTree `color`/`tag` come from the event's label: green (Delan) and blue (Jo) are kept, anything else
+  becomes pink (together), see `personColor`. Google events that duplicate a TimeTree event (same day, start,
+  matching title) are dropped (`dropGoogleDuplicates`).
+  Written ONLY by `.github/workflows/sync-calendar.yml` (`scripts/sync-calendar.mjs`) into Firestore;
+  firebase-sync pulls every doc in the collection, so it lands in localStorage without being in
+  SYNCED_KEYS. Keep it out of SYNCED_KEYS so the dashboard never pushes a stale copy back. Read via
+  `getFeedEvents()` / `window.dashUtil.feedEvents()`; shown read only in the agenda, day view, Today, search.
 - `dashboard.blocks.layout.v3` / `.notes.v1` / `.mheights.v1` /
   `.tabheights.v1` — grid layout, notes {id, title, content}, phone
   heights, per-tab agenda heights
@@ -116,6 +124,13 @@ Plain HTML/CSS/JS, no build step.
   private key must never be committed.
 - iPhone only receives push as a home-screen app (Safari → Share →
   Add to Home Screen), iOS 16.4+.
+
+## Calendar sync (Google + TimeTree)
+- `sync-calendar.yml` runs every 2 hours, 7 AM to 11 PM Eastern (no overnight runs, Delan's ask).
+- Google: secret iCal links in Actions secret `GCAL_ICS_URLS` (one per line). TimeTree: no official API;
+  the unofficial `timetree-exporter` signs in with secrets `TIMETREE_EMAIL`, `TIMETREE_PASSWORD`,
+  `TIMETREE_CALENDAR_CODE`. If a source fails, its events from the last good run are kept.
+- The repo is public: calendar data goes to Firestore only, never into `data/`.
 
 ## Planner snapshot + Morning Brief
 - `data/tasks.json` is a public snapshot of the planner (title, due date,
