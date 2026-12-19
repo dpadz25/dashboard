@@ -88,6 +88,13 @@ export function eventsFromICS(ical, body, { src, calName, tz, from, to }) {
       if (String((inst.event && inst.event.status) || '').toUpperCase() === 'CANCELLED') continue;
       const label = text(inst.summary).trim() || '(No title)';
       const base = { label, src, cal };
+      // TimeTree labels (e.g. Delan green, Jo blue) come through as COLOR +
+      // CATEGORIES; keep them so the agenda can color each person's events.
+      const src_ev = inst.event || ev;
+      const color = text(src_ev.color || ev.color).trim();
+      if (/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(color)) base.color = color.slice(0, 7);
+      const cats = [].concat(src_ev.categories || ev.categories || []).map(text).filter(Boolean);
+      if (cats.length) base.tag = cats[0];
       if (inst.isFullDay) {
         const first = localDateKey(inst.start);
         // DTEND is exclusive for all-day events.

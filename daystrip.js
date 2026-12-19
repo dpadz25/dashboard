@@ -25,6 +25,9 @@ function localKey(d) {
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
 
+// TimeTree label color (whose event it is) as CSS vars for the .tt styles.
+function ttVars(e) { return e.color && /^#[0-9a-f]{6}$/i.test(e.color) ? `--tt-color:${e.color};--tt-dim:${e.color}24;` : ''; }
+
 function calendarItems() {
   const feed = (window.dashUtil && window.dashUtil.feedEvents) ? window.dashUtil.feedEvents() : [];
   return [
@@ -167,7 +170,7 @@ function renderDayModal(dateStr) {
     const s = toMin(e.start);
     const en = e.end ? toMin(e.end) : s + 60;      // no end = 1-hour block
     const top = mToY(s), height = Math.max(30, mToY(en) - top);
-    return `<div class="dv-block ${e._kind === 'starred' ? 'starred' : 'agenda'}${e.src === 'timetree' ? ' tt' : ''}" style="top:${top}px;height:${height}px"
+    return `<div class="dv-block ${e._kind === 'starred' ? 'starred' : 'agenda'}${e.src === 'timetree' ? ' tt' : ''}" style="${ttVars(e)}top:${top}px;height:${height}px"
                  title="${esc(e.label)} · ${fmtTime(e.start)}${e.end ? '–' + fmtTime(e.end) : ''}">
       <div class="dv-block-name">${e._kind === 'starred' ? '★ ' : ''}${esc(e.label)}</div>
       <div class="dv-block-time">${fmtTime(e.start)}${e.end ? '–' + fmtTime(e.end) : ''}</div>
@@ -206,7 +209,7 @@ function renderDayModal(dateStr) {
     ${hasAllDayShelf ? `
       <div class="dv-allday">
         ${allDay.map(e => `
-          <span class="dv-allday-chip ${e._kind === 'starred' ? 'starred' : ''}${e.src === 'timetree' ? ' tt' : ''}">${e._kind === 'starred' ? '★ ' : ''}${esc(e.label)}</span>`).join('')}
+          <span class="dv-allday-chip ${e._kind === 'starred' ? 'starred' : ''}${e.src === 'timetree' ? ' tt' : ''}" style="${ttVars(e)}">${e._kind === 'starred' ? '★ ' : ''}${esc(e.label)}</span>`).join('')}
         ${tasks.map(t => `
           <span class="dv-allday-chip task" title="Task due">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg>

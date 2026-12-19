@@ -2627,7 +2627,7 @@ function renderTomorrow() {
   const tasks  = getTasks().filter(x => !x.done && x.dueDate === tKey);
   const events = getAllCalendarItems().filter(e => e.date === tKey);
   const items = [
-    ...events.map(e => ({ kind: 'event', id: e.id, ek: e._kind, title: (e._kind === 'starred' ? '\u2605 ' : '') + e.label, time: e.start || '', sub: e._kind === 'starred' ? 'Important date' : (e._kind === 'feed' ? (e.cal || 'Calendar') : 'Event'), color: e.src === 'timetree' ? 'var(--tt-color)' : 'var(--accent)' })),
+    ...events.map(e => ({ kind: 'event', id: e.id, ek: e._kind, title: (e._kind === 'starred' ? '\u2605 ' : '') + e.label, time: e.start || '', sub: e._kind === 'starred' ? 'Important date' : (e._kind === 'feed' ? [e.cal || 'Calendar', e.tag].filter(Boolean).join(' · ') : 'Event'), color: (e.color && /^#[0-9a-f]{6}$/i.test(e.color)) ? e.color : (e.src === 'timetree' ? 'var(--tt-color)' : 'var(--accent)') })),
     ...tasks.map(x => { const c = x.classId ? getClass(x.classId) : null; return { kind: 'task', id: x.id, title: x.text, time: x.dueTime || '', sub: c ? c.name : (x.type ? x.type.charAt(0).toUpperCase() + x.type.slice(1) : ''), color: c ? c.color : '#9b8c78' }; }),
   ].sort((p, q) => (p.time ? 0 : 1) - (q.time ? 0 : 1) || p.time.localeCompare(q.time));
   el.innerHTML = `
@@ -2725,6 +2725,8 @@ function getFeedEvents() {
 }
 // Chip class for any calendar item (starred / timetree / everything else).
 function calChipCls(e) { return e._kind === 'starred' ? 'event' : (e.src === 'timetree' ? 'agenda-event tt' : 'agenda-event'); }
+// Per-event color from a TimeTree label (whose event it is), as a CSS var.
+function calChipStyle(e) { return e.color && /^#[0-9a-f]{6}$/i.test(e.color) ? ` style="--tt-color:${e.color};--tt-dim:${e.color}24"` : ''; }
 function getAllCalendarItems() {
   return [
     ...getFeedEvents(),
@@ -2774,7 +2776,7 @@ function renderWeekView() {
       </div>
       <div class="week-day-items${(dayTasks.length + dayEvents.length) ? '' : ' is-empty'}">
         ${dayTasks.slice(0,8).map(t => { const wc = t.classId ? getClass(t.classId) : null; return `<div class="week-chip ${getCategory(t.type)}" style="--cc:${wc ? wc.color : '#8a7c6b'}" title="${esc(t.text)}">${esc(t.text)}</div>`; }).join('')}
-        ${dayEvents.slice(0,4).map(e => `<div class="week-chip ${calChipCls(e)}" title="${esc(e.label)}${e.cal ? ' · ' + esc(e.cal) : ''}">${e._kind==='starred'?'★ ':''}${e.start?`${fmtTime(e.start)} · `:''}${esc(e.label)}</div>`).join('')}
+        ${dayEvents.slice(0,4).map(e => `<div class="week-chip ${calChipCls(e)}"${calChipStyle(e)} title="${esc(e.label)}${e.cal ? ' · ' + esc(e.cal) : ''}">${e._kind==='starred'?'★ ':''}${e.start?`${fmtTime(e.start)} · `:''}${esc(e.label)}</div>`).join('')}
       </div>`;
     strip.appendChild(div);
   });
@@ -2822,7 +2824,7 @@ function renderMonthView() {
     c.onclick = (e) => { e.stopPropagation(); quickAddToDay(dStr, e); };
     let chips = '';
     dayTasks.slice(0,3).forEach(t => { chips += `<div class="cal-task-chip ${getCategory(t.type)}">${esc(t.text)}</div>`; });
-    dayEvents.slice(0,1).forEach(e => { chips += `<div class="cal-task-chip ${calChipCls(e)}">${e._kind==='starred'?'★ ':''}${esc(e.label)}</div>`; });
+    dayEvents.slice(0,1).forEach(e => { chips += `<div class="cal-task-chip ${calChipCls(e)}"${calChipStyle(e)}>${e._kind==='starred'?'★ ':''}${esc(e.label)}</div>`; });
     if (dayTasks.length > 3) chips += `<div class="cal-task-chip default">+${dayTasks.length-3} more</div>`;
     c.innerHTML = `<div class="cal-cell-num">${d}</div><div class="cal-cell-tasks">${chips}</div>`;
     grid.appendChild(c);
@@ -2924,7 +2926,7 @@ function renderEventsView() {
     const delAction = e._kind === 'agenda'
       ? `<button class="del-btn" style="opacity:1" onclick="window.dash.delAgendaEvent('${e.id}')">×</button>`
       : e._kind === 'feed'
-        ? `<span class="agenda-event-source feed${e.src === 'timetree' ? ' tt' : ''}" title="From ${esc(e.src === 'timetree' ? 'TimeTree' : 'Google Calendar')}">${esc(e.cal || '')}</span>`
+        ? `<span class="agenda-event-source feed${e.src === 'timetree' ? ' tt' : ''}"${calChipStyle(e)} title="From ${esc(e.src === 'timetree' ? 'TimeTree' : 'Google Calendar')}">${esc(e.tag || e.cal || '')}</span>`
         : `<span class="agenda-event-source" title="From Important Dates">★</span>`;
     return `<div class="date-item">
       <span class="dbadge ${cls}">${label}</span>
