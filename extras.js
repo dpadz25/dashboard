@@ -52,6 +52,15 @@ function applyPrefs() {
     if (!p.hidden.includes('dates')) p.hidden.push('dates');
     save(PREFS_KEY, p);
   }
+  // One-time home page trim (Dec 2026, Delan's pick): hide the cards he doesn't use. Each one
+  // comes back from Add widget, and the flag keeps this from hiding them again. Waits for the
+  // first cloud sync, so the cloud copy of these prefs can't land afterwards and undo it.
+  if (!p.homeTrim1 && window.__dashSyncSettled) {
+    p.homeTrim1 = true;
+    const sp = getWidgets().filter((w) => w.kind === 'spotify').map((w) => w.id);
+    ['goals', 'people', 'dailies', 'health', ...sp].forEach((id) => { if (!p.hidden.includes(id)) p.hidden.push(id); });
+    save(PREFS_KEY, p);
+  }
   document.body.classList.toggle('x-tint', !!p.tint);
   document.body.classList.toggle('x-motion', p.motion !== false);
   document.querySelectorAll('.block[data-card-id]').forEach((b) => {
@@ -708,7 +717,7 @@ function buildSpotify(w) {
   };
 
   const poll = async () => {
-    if (document.hidden || !lsGet(SP.tok)) return;
+    if (document.hidden || !lsGet(SP.tok) || body.closest('.x-hidden')) return;   // no polling while the card is hidden
     const j = await spApi('/me/player');
     if (!j) return drawSample();
     if (j.error) { if (q('.x-sp-msg')) msg('Spotify error ' + j.error + '. Check your app settings.'); return; }
@@ -1288,6 +1297,7 @@ restoreWidgets();
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUi);
 else window.addEventListener('load', initUi);
 window.addEventListener('load', applyPrefs);
+window.addEventListener('dash:sync-settled', () => setTimeout(applyPrefs, 0));
 
 window.extras = { cleanBg, resetPlacement, decorateBlocks, openGallery, addWidget, openCapture, parseCapture };
 })();
