@@ -197,6 +197,7 @@ function renderTodayView() {
   const dueToday = allTasks.filter(t => t.dueDate === key);
 
   const events = [
+    ...((window.dashUtil && window.dashUtil.feedEvents) ? window.dashUtil.feedEvents() : []).map(e => ({ ...e, _star: false })),
     ...load('agendaEvents', []).map(e => ({ ...e, _star: false })),
     ...load('importantDates', []).map(e => ({ ...e, _star: true })),
   ].filter(e => e.date === key).sort((a,b) => (a.start||'').localeCompare(b.start||''));

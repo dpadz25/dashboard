@@ -39,7 +39,7 @@ function scrollToCard(cardId) {
   setTimeout(() => card.classList.remove('search-flash'), 1600);
 }
 
-window.dashUtil = { $, $$, uid, esc, load, save, todayStr, fmtTime, scrollToCard };
+window.dashUtil = { $, $$, uid, esc, load, save, todayStr, fmtTime, scrollToCard, feedEvents: getFeedEvents };
 
 /* ─── IMAGE STORE (IndexedDB) ──────────────────────────────────
    Big background photos are far too large for localStorage's ~5 MB
@@ -2627,7 +2627,7 @@ function renderTomorrow() {
   const tasks  = getTasks().filter(x => !x.done && x.dueDate === tKey);
   const events = getAllCalendarItems().filter(e => e.date === tKey);
   const items = [
-    ...events.map(e => ({ kind: 'event', id: e.id, ek: e._kind, title: (e._kind === 'starred' ? '\u2605 ' : '') + e.label, time: e.start || '', sub: e._kind === 'starred' ? 'Important date' : 'Event', color: 'var(--accent)' })),
+    ...events.map(e => ({ kind: 'event', id: e.id, ek: e._kind, title: (e._kind === 'starred' ? '\u2605 ' : '') + e.label, time: e.start || '', sub: e._kind === 'starred' ? 'Important date' : (e._kind === 'feed' ? (e.cal || 'Calendar') : 'Event'), color: e.src === 'timetree' ? 'var(--tt-color)' : 'var(--accent)' })),
     ...tasks.map(x => { const c = x.classId ? getClass(x.classId) : null; return { kind: 'task', id: x.id, title: x.text, time: x.dueTime || '', sub: c ? c.name : (x.type ? x.type.charAt(0).toUpperCase() + x.type.slice(1) : ''), color: c ? c.color : '#9b8c78' }; }),
   ].sort((p, q) => (p.time ? 0 : 1) - (q.time ? 0 : 1) || p.time.localeCompare(q.time));
   el.innerHTML = `
@@ -2714,8 +2714,20 @@ function getWeekDates() {
 function getAgendaEvents() { return load('agendaEvents', []); }
 function saveAgendaEvents(e) { save('agendaEvents', e); }
 function getStarredDates() { return load('importantDates', []); }
+/* Synced calendars (Google + TimeTree). Written only by the "Sync calendar"
+   GitHub Action into Firestore doc calendarFeed; firebase-sync pulls it into
+   localStorage like any other doc. Read only here: it is deliberately NOT in
+   SYNCED_KEYS, so the dashboard never pushes it back. */
+function getFeed() { const f = load('calendarFeed', null); return (f && typeof f === 'object') ? f : { events: [] }; }
+function getFeedEvents() {
+  const evs = Array.isArray(getFeed().events) ? getFeed().events : [];
+  return evs.filter(e => e && e.date && e.label).map(e => ({ ...e, _kind: 'feed' }));
+}
+// Chip class for any calendar item (starred / timetree / everything else).
+function calChipCls(e) { return e._kind === 'starred' ? 'event' : (e.src === 'timetree' ? 'agenda-event tt' : 'agenda-event'); }
 function getAllCalendarItems() {
   return [
+    ...getFeedEvents(),
     ...getAgendaEvents().map(e => ({ ...e, _kind: 'agenda' })),
     ...getStarredDates().map(e => ({ ...e, _kind: 'starred' })),
   ];
@@ -2762,7 +2774,7 @@ function renderWeekView() {
       </div>
       <div class="week-day-items${(dayTasks.length + dayEvents.length) ? '' : ' is-empty'}">
         ${dayTasks.slice(0,8).map(t => { const wc = t.classId ? getClass(t.classId) : null; return `<div class="week-chip ${getCategory(t.type)}" style="--cc:${wc ? wc.color : '#8a7c6b'}" title="${esc(t.text)}">${esc(t.text)}</div>`; }).join('')}
-        ${dayEvents.slice(0,4).map(e => `<div class="week-chip ${e._kind==='starred'?'event':'agenda-event'}" title="${esc(e.label)}">${e._kind==='starred'?'★ ':''}${e.start?`${fmtTime(e.start)} · `:''}${esc(e.label)}</div>`).join('')}
+        ${dayEvents.slice(0,4).map(e => `<div class="week-chip ${calChipCls(e)}" title="${esc(e.label)}${e.cal ? ' · ' + esc(e.cal) : ''}">${e._kind==='starred'?'★ ':''}${e.start?`${fmtTime(e.start)} · `:''}${esc(e.label)}</div>`).join('')}
       </div>`;
     strip.appendChild(div);
   });
@@ -2810,7 +2822,7 @@ function renderMonthView() {
     c.onclick = (e) => { e.stopPropagation(); quickAddToDay(dStr, e); };
     let chips = '';
     dayTasks.slice(0,3).forEach(t => { chips += `<div class="cal-task-chip ${getCategory(t.type)}">${esc(t.text)}</div>`; });
-    dayEvents.slice(0,1).forEach(e => { chips += `<div class="cal-task-chip ${e._kind==='starred'?'event':'agenda-event'}">${e._kind==='starred'?'★ ':''}${esc(e.label)}</div>`; });
+    dayEvents.slice(0,1).forEach(e => { chips += `<div class="cal-task-chip ${calChipCls(e)}">${e._kind==='starred'?'★ ':''}${esc(e.label)}</div>`; });
     if (dayTasks.length > 3) chips += `<div class="cal-task-chip default">+${dayTasks.length-3} more</div>`;
     c.innerHTML = `<div class="cal-cell-num">${d}</div><div class="cal-cell-tasks">${chips}</div>`;
     grid.appendChild(c);
@@ -2894,7 +2906,14 @@ function renderEventsView() {
   const upcoming = items.filter(e => new Date(e.date+'T00:00:00') >= today);
   if (!upcoming.length) { el.innerHTML = `<div class="empty">No upcoming events. Click a day in Month view to add one.</div>`; return; }
   const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  el.innerHTML = upcoming.map(e => {
+  const feed = getFeed();
+  let synced = '';
+  if (feed.updated) {
+    const u = new Date(feed.updated);
+    const sameDay = u.toDateString() === new Date().toDateString();
+    synced = `<div class="feed-synced">Calendars synced ${sameDay ? '' : u.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', '}${u.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${(feed.errors || []).length ? ` <span class="feed-warn" title="${esc(feed.errors.join(' '))}">· one calendar didn't update</span>` : ''}</div>`;
+  }
+  el.innerHTML = synced + upcoming.map(e => {
     const diff = Math.round((new Date(e.date+'T00:00:00') - today) / 86400000);
     let cls, label;
     if (diff === 0)      { cls='today'; label='Today'; }
@@ -2904,7 +2923,9 @@ function renderEventsView() {
     const dt = new Date(e.date+'T00:00:00');
     const delAction = e._kind === 'agenda'
       ? `<button class="del-btn" style="opacity:1" onclick="window.dash.delAgendaEvent('${e.id}')">×</button>`
-      : `<span class="agenda-event-source" title="From Important Dates">★</span>`;
+      : e._kind === 'feed'
+        ? `<span class="agenda-event-source feed${e.src === 'timetree' ? ' tt' : ''}" title="From ${esc(e.src === 'timetree' ? 'TimeTree' : 'Google Calendar')}">${esc(e.cal || '')}</span>`
+        : `<span class="agenda-event-source" title="From Important Dates">★</span>`;
     return `<div class="date-item">
       <span class="dbadge ${cls}">${label}</span>
       <span class="date-lbl">${esc(e.label)}</span>
