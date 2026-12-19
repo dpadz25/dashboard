@@ -134,11 +134,15 @@ function hueOf(hex) {
   let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   h *= 60; return h < 0 ? h + 360 : h;
 }
-export function personColor(hex) {
+// 'D' (Delan, green), 'J' (Jo, blue) or 'DJ' (together, everything else).
+export function personOf(hex) {
   const h = hueOf(hex);
-  if (h != null && h >= 75 && h < 175) return hex;  // green: Delan
-  if (h != null && h >= 175 && h < 255) return hex; // blue: Jo
-  return TOGETHER_PINK;
+  if (h != null && h >= 75 && h < 170) return 'D';
+  if (h != null && h >= 170 && h < 260) return 'J';
+  return 'DJ';
+}
+export function personColor(hex) {
+  return personOf(hex) === 'DJ' ? TOGETHER_PINK : hex;
 }
 
 /* ── Google copies of TimeTree events ────────────────────────
@@ -238,7 +242,16 @@ async function main() {
       if (!existsSync(ttPath)) throw new Error('export did not produce a file');
       const got = eventsFromICS(ical, readFileSync(ttPath, 'utf8'), { src: 'timetree', calName: process.env.TIMETREE_NAME || 'TimeTree', tz, from, to });
       events.push(...got);
-      got.forEach((ev) => { ev.color = personColor(ev.color); });
+      // Log which label colors were seen and who each maps to (colors only,
+      // no titles: Actions logs on a public repo are public).
+      const seenColors = {};
+      got.forEach((ev) => {
+        const raw = ev.color || 'none';
+        ev.who = personOf(ev.color);
+        ev.color = personColor(ev.color);
+        seenColors[raw + ' -> ' + ev.who] = (seenColors[raw + ' -> ' + ev.who] || 0) + 1;
+      });
+      console.log('TimeTree label colors: ' + Object.entries(seenColors).map(([k, n]) => `${k} (${n})`).join(', '));
       sources.timetree = { ok: true, count: got.length };
     } catch (e) {
       errors.push(`TimeTree failed (${e.message}). Showing its events from the last good run.`);
