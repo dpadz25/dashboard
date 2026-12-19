@@ -6315,3 +6315,107 @@ html[data-theme="dusk"]:has(body.notes-open), html[data-theme="dusk"] body.notes
 .agenda-event-source.feed.tt { color: var(--tt-color); }
 .feed-synced { font-size: 0.66rem; color: var(--muted); padding: 0 2px 6px; }
 .feed-warn { color: var(--amber, #c9963b); }
+
+/* ── MONTH VIEW POLISH + DAY SHEET ─────────────────────────────
+   Items sit in time order with a small time label, every week row is
+   the same height, past days fade back, today's number is a filled dot,
+   and "+N more" (or tapping the day) opens .cal-sheet: the whole day as
+   one lined-up list (time | color bar | name + calendar). */
+.month-nav .month-title { min-width: 9.5em; text-align: center; }
+.cal-today-btn {
+  margin-left: auto;
+  font: inherit; font-size: 0.7rem; font-weight: 700;
+  padding: 0.35rem 0.8rem; border-radius: 999px;
+  border: 1px solid var(--border2); background: var(--surface2); color: var(--text-s);
+  cursor: pointer;
+}
+.cal-today-btn:hover { color: var(--accent); border-color: var(--accent); }
+.cal-today-btn[hidden] { display: none; }
+
+.cal-grid { grid-auto-rows: 1fr; }
+.cal-cell { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.cal-cell.past:not(.today) { opacity: 0.55; }
+.cal-cell.past:not(.today):hover { opacity: 0.85; }
+.cal-cell-num span {
+  display: inline-grid; place-items: center;
+  min-width: 1.6em; height: 1.6em; margin: -0.2em 0 0 -0.25em;
+  border-radius: 999px;
+}
+.cal-cell.today { box-shadow: none; border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.cal-cell.today .cal-cell-num span { background: var(--accent); color: var(--card); }
+.cal-cell-tasks { min-width: 0; }
+.cal-task-chip { display: block; line-height: 1.45; }
+.cal-task-chip.is-task { box-shadow: inset 2px 0 0 currentColor; }
+.cal-chip-time { font-weight: 800; opacity: 0.75; margin-right: 0.3em; font-variant-numeric: tabular-nums; }
+.cal-more {
+  font: inherit; font-size: 0.5rem; font-weight: 800; text-align: left;
+  padding: 1px 4px; border: 0; border-radius: 3px; cursor: pointer;
+  background: transparent; color: var(--accent);
+}
+.cal-more:hover { background: var(--accent-dim); }
+
+@media (max-width: 720px) {
+  .cal-cell { min-height: 64px; }
+  .cal-chip-time { display: none; }           /* no room at ~45px wide */
+  .cal-task-chip { text-overflow: clip; padding: 1px 2px; }
+  .cal-more { font-size: 0.55rem; padding: 1px 2px; }
+  .cal-more-w { display: none; }
+}
+
+/* Day sheet */
+.cal-sheet { max-width: 460px; padding: 1rem 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.85rem; }
+.cds-head { display: flex; align-items: center; gap: 0.4rem; }
+.cds-titles { flex: 1; min-width: 0; text-align: center; }
+.cds-eyebrow { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.cds-title { font-family: var(--font-d); font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; }
+.cds-nav svg { width: 15px; height: 15px; }
+.cds-list { display: flex; flex-direction: column; gap: 0.6rem; overflow-y: auto; min-height: 0; }
+.cds-group { display: flex; flex-direction: column; gap: 0.35rem; }
+.cds-group + .cds-group { padding-top: 0.6rem; border-top: 1px dashed var(--border2); }
+.cds-row {
+  display: grid; grid-template-columns: 4.1rem 4px minmax(0, 1fr) auto; align-items: center; gap: 0.6rem;
+  padding: 0.5rem 0.6rem; border-radius: 10px;
+  background: color-mix(in srgb, var(--c) 9%, var(--surface2));
+}
+.cds-time { display: flex; flex-direction: column; font-size: 0.72rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-s); line-height: 1.25; }
+.cds-end { font-weight: 600; color: var(--muted); font-size: 0.66rem; }
+.cds-allday { font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.cds-bar { align-self: stretch; border-radius: 4px; background: var(--c); }
+.cds-label { font-size: 0.85rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.cds-sub { font-size: 0.68rem; color: var(--muted); margin-top: 0.1rem; }
+.cds-sub:empty { display: none; }
+.cds-overlap { display: inline-block; margin-left: 0.3rem; padding: 0 0.35rem; border-radius: 999px; font-size: 0.6rem; font-weight: 700; background: var(--accent-dim); color: var(--accent); }
+.cds-act {
+  width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center;
+  border: 1px solid var(--border2); background: var(--card); color: var(--muted);
+  font-size: 1rem; line-height: 1; cursor: pointer;
+}
+.cds-act svg { width: 14px; height: 14px; }
+.cds-act:hover { color: var(--text); }
+.cds-check:hover { color: var(--green); border-color: var(--green); }
+.cds-empty { font-size: 0.8rem; color: var(--muted); text-align: center; padding: 0.75rem 0; }
+.cds-add { display: flex; flex-direction: column; gap: 0.45rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
+.cds-add-row { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); }
+.cds-add-row input[type="time"] { flex: 1; min-width: 0; }
+.cds-timeline {
+  align-self: center; font: inherit; font-size: 0.7rem; font-weight: 700;
+  border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0.2rem;
+}
+.cds-timeline:hover { text-decoration: underline; }
+
+/* Phone: a bottom sheet instead of a centered box. */
+@media (max-width: 720px) {
+  .cal-sheet-overlay { align-items: flex-end; padding: calc(2.5rem + env(safe-area-inset-top, 0px)) 0 0; }
+  .cal-sheet {
+    max-width: none; border-radius: 20px 20px 0 0; border-bottom: 0;
+    padding-bottom: calc(1.1rem + env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
+  }
+  .cds-row { padding: 0.6rem 0.65rem; grid-template-columns: 3.3rem 4px minmax(0, 1fr) auto; }
+  .cds-label { font-size: 0.9rem; }
+  .cds-act { width: 36px; height: 36px; }
+  .cal-sheet .t-input { font-size: 16px; }    /* stop iOS zooming on focus */
+}
+
+/* The floating + and Tweaks buttons would sit on top of the sheet. */
+body:has(#calDaySheet.open) :is(.x-fab, .tweak-fab) { display: none !important; }
