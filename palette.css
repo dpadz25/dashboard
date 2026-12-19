@@ -1,0 +1,86 @@
+/* ═══════════════════════════════════════════════════════════════
+   COLOR THEMES (palette.js). The token values (--card, --accent,
+   --pal-page, ...) come from the <style id="palStyle"> palette.js writes;
+   these rules point the Sky layout's hard-coded colors at them.
+   Loaded after polish.css so equal-specificity rules win.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* page */
+html[data-palette][data-theme] { background: var(--pal-end); }
+html[data-palette][data-theme] body:not(.notes-open) { background: var(--pal-page); }
+
+/* header */
+html[data-palette][data-theme] .header-card { background: var(--pal-hero); }
+html[data-palette][data-theme] .greeting em,
+html[data-palette][data-theme] .greeting .dot { color: var(--pal-pop); }
+html[data-palette][data-theme] .header-card .hdr-glance .gl em { color: color-mix(in srgb, var(--pal-pop) 55%, #fff) !important; }
+
+/* side rail + phone tab bar */
+html[data-palette][data-theme] :is(.side-rail, .side-rail-brand) { background: var(--pal-rail) !important; }
+html[data-palette][data-theme] .x-tabbar { background: var(--pal-rail); }
+html[data-palette][data-theme] .side-rail-brand-text { color: var(--text); }
+html[data-palette][data-theme] .side-rail {
+  --rc-card: color-mix(in srgb, var(--card) 96%, transparent); --rc-border: var(--border); --rc-ink: var(--text); --rc-muted: var(--muted);
+  --rc-chip: var(--surface2); --rc-chip-b: var(--border2); --rc-hover: color-mix(in srgb, var(--text) 8%, transparent);
+  --rc-accent: var(--accent); --rc-accent-t: var(--accent-s); --rc-on: var(--on-accent);
+}
+html[data-palette][data-theme] :is(.x-space, .rail-link, .rail-add, .rail-edit-toggle) { color: var(--text-s); }
+
+/* bits that were hard-coded to Sky's clay / brown */
+html[data-palette][data-theme] .x-sp2 { --sp-clay: var(--accent); }
+html[data-palette][data-theme] .habit-item .habit-label { color: var(--text-s); }
+html[data-palette][data-theme] .daily-group .habit-item .hcheck { border-color: var(--border2); }
+html[data-palette][data-theme] .daily-group .habit-item.done .habit-label { color: var(--muted2) !important; }
+html[data-palette][data-theme] .week-chip::before { background: var(--cc, var(--muted2)); }
+
+/* Today / This Week page */
+html[data-palette][data-theme] #todayPage {
+  --td-card: color-mix(in srgb, var(--card) 96%, transparent); --td-border: var(--border); --td-ink: var(--text); --td-muted: var(--muted);
+  --td-row: var(--surface2); --td-chip: var(--surface2); --td-chip-b: var(--border2); --td-track: var(--border);
+  --td-accent: var(--accent); --td-accent-t: var(--accent-s); --td-on: var(--on-accent); --td-soft: var(--accent-dim);
+  --td-box: var(--muted2); --td-focus-b: color-mix(in srgb, var(--accent) 30%, transparent);
+  --td-focus-bg: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--card)) 0%, var(--card) 70%);
+  background: var(--pal-page);
+}
+
+/* ── Tweaks: theme tiles + custom picker ───────────────────── */
+.pal-grid .theme-swatch-preview.pal-rainbow { background: conic-gradient(from 90deg, #f25c54, #f7b267, #f4e285, #8cc084, #5aa9e6, #7f6eea, #e36bae, #f25c54); }
+.pal-scheme { margin-top: -.1rem; }
+.pal-customize { margin-top: .2rem; }
+.pal-custom { display: flex; flex-direction: column; gap: 6px; margin-top: .3rem; }
+.pal-slot {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 10px;
+  border: 1.5px solid var(--border); border-radius: var(--r-sm, 12px); background: transparent; color: var(--text);
+  font: 500 .78rem var(--font-b); text-align: left; cursor: pointer;
+}
+.pal-slot.open { border-color: var(--accent); background: var(--accent-dim); }
+.pal-slot-label { flex: 1; }
+.pal-slot-hex { font: 500 .72rem 'DM Mono', ui-monospace, monospace; color: var(--muted); }
+.pal-dot { width: 26px; height: 26px; border-radius: 50%; flex: none; border: 1px solid rgba(0,0,0,.15); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+.pal-dot.big { width: 36px; height: 36px; }
+.pal-picker { display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: var(--r-sm, 12px); background: var(--surface2); }
+.pal-sv { position: relative; height: 150px; border-radius: 10px; cursor: crosshair; touch-action: none; }
+.pal-sv-knob, .pal-hue-knob {
+  position: absolute; width: 22px; height: 22px; border-radius: 50%; transform: translate(-50%, -50%);
+  border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.3), 0 2px 6px rgba(0,0,0,.35); pointer-events: none;
+}
+.pal-hue {
+  position: relative; height: 18px; border-radius: 999px; cursor: pointer; touch-action: none;
+  background: linear-gradient(to right, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%);
+}
+.pal-hue-knob { top: 50%; }
+.pal-hexrow { display: flex; align-items: center; gap: 10px; }
+.pal-hex { flex: 1; font: 500 .85rem 'DM Mono', ui-monospace, monospace !important; text-transform: uppercase; min-height: 40px; }
+.pal-harm-label { font-size: .65rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.pal-harm { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.pal-harm button { aspect-ratio: 1; min-height: 30px; border-radius: 8px; border: 1px solid rgba(0,0,0,.15); cursor: pointer; padding: 0; }
+.pal-actions { display: flex; gap: 6px; margin-top: 2px; }
+.pal-from { display: flex; flex-wrap: wrap; gap: 6px; }
+.pal-from button { border: 1px solid var(--border2); background: var(--card); color: var(--text); border-radius: 999px; padding: 6px 10px; font: 500 .72rem var(--font-b); cursor: pointer; min-height: 32px; }
+
+/* the phone "+" button sat on top of the Tweaks panel's lower rows */
+body:has(.tweaks-panel.open) .x-fab { display: none; }
+html[data-palette][data-theme] .x-tabbar button,
+html.x-dark[data-theme="sky"] .x-tabbar button { color: var(--text-s); } /* was a fixed brown, unreadable in dark mode */
+html[data-palette][data-theme] .x-tabbar button:active { color: var(--accent); }
+html[data-palette][data-theme] .x-fab { color: var(--on-accent); }
