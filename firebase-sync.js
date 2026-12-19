@@ -959,6 +959,7 @@
     out.push('standalone app: ' + (!!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches))));
     out.push('ever signed in here: ' + !!_rawGetItem('__syncEverSignedIn'));
     out.push('signed in: ' + !!user + ', first pull done: ' + ready + ', online: ' + navigator.onLine);
+    if (user) out.push('account: ' + String(user.email || '?').replace(/^(.{3}).*@/, '$1…@') + ' (id ' + String(user.uid).slice(0, 6) + ')');
     out.push('offline cache: ' + (persistenceOn ? 'on' : 'off (server was unreachable)'));
     out.push('last error: ' + (lastError ? lastError.where + ' ' + lastError.code + ' ' + lastError.msg : 'none'));
     out.push('last fresh server data: ' + fmtT(lastServerAt));
