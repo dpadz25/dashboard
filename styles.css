@@ -6300,3 +6300,17 @@ html[data-theme="dusk"]:has(body.notes-open), html[data-theme="dusk"] body.notes
   .class-tab-x { position: relative; width: 24px; height: 24px; font-size: 1.15rem; opacity: 0.75; }
   .class-tab-x::after { content: ''; position: absolute; inset: -10px -8px -10px -6px; }
 }
+
+/* ── Synced calendars (Google + TimeTree, read only) ─────────── */
+:root { --tt-color: #d9668f; --tt-dim: rgba(217,102,143,0.14); }
+.week-chip.agenda-event.tt,
+.cal-task-chip.agenda-event.tt { background: var(--tt-dim); color: var(--tt-color); }
+.dv-block.agenda.tt { background: var(--tt-dim); border-left-color: var(--tt-color); color: var(--tt-color); }
+.dv-allday-chip.tt { background: var(--tt-dim); color: var(--tt-color); border-color: color-mix(in srgb, var(--tt-color) 40%, transparent); }
+.agenda-event-source.feed {
+  font-size: 0.62rem; color: var(--muted); white-space: nowrap;
+  max-width: 7rem; overflow: hidden; text-overflow: ellipsis;
+}
+.agenda-event-source.feed.tt { color: var(--tt-color); }
+.feed-synced { font-size: 0.66rem; color: var(--muted); padding: 0 2px 6px; }
+.feed-warn { color: var(--amber, #c9963b); }

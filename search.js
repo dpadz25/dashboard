@@ -45,6 +45,9 @@ function collectResults() {
   load('agendaEvents', []).forEach(e => {
     if (matches(e.label)) out.push({ type: 'Event', cardId: 'agenda', label: e.label, sub: e.date || '' });
   });
+  ((window.dashUtil && window.dashUtil.feedEvents) ? window.dashUtil.feedEvents() : []).forEach(e => {
+    if (matches(e.label)) out.push({ type: e.cal || 'Calendar', cardId: 'agenda', label: e.label, sub: e.date || '' });
+  });
   load('importantDates', []).forEach(e => {
     if (matches(e.label)) out.push({ type: 'Important Date', cardId: 'dates', label: e.label, sub: e.date || '' });
   });
