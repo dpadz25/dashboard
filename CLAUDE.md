@@ -58,6 +58,11 @@ Plain HTML/CSS/JS, no build step.
   Enter continues, Tab indents). Content stays plain text, so storage/search/sync are unchanged.
 - `notes.js` - full-page Notes view (list + editor) opened from the side rail "Notes" space. Reads and
   writes through `window.blocks.notes`, so it shares the exact notes the grid cards use.
+- `palette.js` + `palette.css` - color themes (Lavender Dusk, Tide, Rosewater, Sage & Clay, Midnight, Sunrise,
+  Matcha, Arctic, Graphite) and the Custom color picker in Tweaks. A palette is a few seed colors on top of the
+  Sky layout; every other shade and the dark mode version are derived (`buildCss`). Stored in `tweaksState`
+  (synced) as `palette` ('' = plain Sky/Forest, an id, or 'custom') and `customPal` {top, bottom, hero, card,
+  accent, pop}. A dark custom widget color forces dark mode (`polish.isDark` asks `dashPalette.forcesDark`).
 - `notify.js` + `sw.js` — PWA push notifications (see below). notify.js now registers
   `sw.js` for everyone on load, because sw.js also caches the versioned files.
 - `firebase-sync.js` — cloud sync. Never overwrite.
@@ -106,7 +111,8 @@ Plain HTML/CSS/JS, no build step.
   `.tabheights.v1` — grid layout, notes {id, title, content}, phone
   heights, per-tab agenda heights
 - Device-local (NOT in SYNCED_KEYS, on purpose): `stickers`,
-  `notifyDeviceId`, `railState` ('open'|'collapsed', side rail pin/collapse, set by the toggle in
+  `notifyDeviceId`, `paletteCache` (built palette CSS, painted by the inline script in index.html before
+  anything loads), `railState` ('open'|'collapsed', side rail pin/collapse, set by the toggle in
   extras.js; unset follows the theme default), `weatherCache`, `notesBgSettings` (the Notes page's own photo settings; the photo itself is IndexedDB key `notesBg`, separate from the dashboard's `pageBg`), `cardBg::*` metadata, `customIcons`, `peopleView` (due-only filter)
 
 ## Push notifications (PWA web push)
