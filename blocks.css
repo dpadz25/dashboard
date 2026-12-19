@@ -109,7 +109,9 @@
 .block-scale {
   width: 100%;
   transform-origin: top center;
-  will-change: transform;
+  /* No will-change here: it made every card its own GPU layer, and on iPhone
+     that many layers ran out of tile memory, so cards flashed blank while
+     scrolling. Cards are cropped now, not scaled, so nothing animates. */
 }
 
 /* ── DRAG HANDLE (top-left, six dots) ─────────────────────────── */
