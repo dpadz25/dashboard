@@ -210,6 +210,31 @@
     return JSON.stringify(merged);
   }
 
+  /* ── Unsent local edits (non-merged keys) ────────────────────
+     Settings-style keys (tweaksState, extrasPrefs, ...) are taken whole
+     from the cloud. If this device changed one and the app was closed
+     before the cloud write landed (common on iPhone: swipe the app away
+     right after changing a setting), the next open pulled the OLD cloud
+     copy over the new local one, so the setting "didn't stay". Now every
+     local change is stamped here (device-local) until the cloud confirms
+     it. A cloud copy older than an unsent local change is ignored and the
+     local value is sent again; a cloud copy saved after it still wins.
+     ─────────────────────────────────────────────────────────── */
+  const EDITS_KEY = '__syncLocalEdits';
+  function getEdits() { return parseJSON(_getItem(EDITS_KEY)) || {}; }
+  function setEdit(key, t) {
+    var e = getEdits();
+    if (t) e[key] = t; else delete e[key];
+    if (Object.keys(e).length) _setItem(EDITS_KEY, JSON.stringify(e)); else _removeItem(EDITS_KEY);
+  }
+  function tsMillis(t) {
+    if (!t) return 0;
+    if (typeof t === 'number') return t;
+    if (typeof t.toMillis === 'function') return t.toMillis();
+    if (typeof t.seconds === 'number') return t.seconds * 1000;
+    return 0;
+  }
+
   /* ── Internal state ──────────────────────────────────────────*/
   let db        = null;   // Firestore instance
   let user      = null;   // currently signed-in user (or null)
@@ -372,7 +397,7 @@
         // edits kept vanishing).
         snap.forEach(function (doc) {
           var data = doc.data();
-          applyRemote(doc.id, data.d, parseJSON(data.x));
+          applyRemote(doc.id, data.d, parseJSON(data.x), data.t);
         });
         rerender();
       }
@@ -400,8 +425,20 @@
   // item by item; other keys are taken as-is (with local cover images
   // preserved for the stripped-image keys). Returns true if the local
   // value changed (so the caller knows whether to re-render).
-  function applyRemote(key, val, remoteTombs) {
+  function applyRemote(key, val, remoteTombs, remoteT) {
     if (val === undefined || val === null) return false;
+    if (!isMergeKey(key)) {
+      var cur = _getItem(key);
+      if (cur === val) return false;                 // already the same: nothing to do
+      var edit = getEdits()[key];
+      if (edit && cur !== null) {
+        // This device changed the key and the cloud hasn't confirmed it.
+        // Keep the local value unless the cloud copy was saved later
+        // (a newer change from another device).
+        if (tsMillis(remoteT) < edit) { pushOne(key, cur); return false; }
+        setEdit(key, 0);
+      }
+    }
     if (isMergeKey(key)) {
       var localRaw = _getItem(key);
       if (localRaw === null) {
@@ -524,8 +561,13 @@
     recentWrites.add(key);
     setTimeout(function () { recentWrites.delete(key); }, 3000);
 
+    var edit = getEdits()[key];
     userCol().doc(key).set(docPayload(key, raw))
-      .then(clearSyncError)
+      .then(function () {
+        // Cloud has it now; forget the stamp unless the key changed again meanwhile.
+        if (edit && getEdits()[key] === edit) setEdit(key, 0);
+        clearSyncError();
+      })
       .catch(function (e) { syncError('push (' + key + ')', e); });
   }
 
@@ -592,7 +634,7 @@
         if (!isMergeKey(key) && (recentWrites.has(key) || queuedPush.has(key))) return;
         var data = ch.doc.data();
         if (data.d === undefined) return;
-        if (applyRemote(key, data.d, parseJSON(data.x))) changed = true;
+        if (applyRemote(key, data.d, parseJSON(data.x), data.t)) changed = true;
       });
       if (changed) rerender();
       clearSyncError();
@@ -644,7 +686,7 @@
         if (!isMergeKey(key) && (recentWrites.has(key) || queuedPush.has(key))) return;
         var data = doc.data();
         if (data.d === undefined) return;
-        if (applyRemote(key, data.d, parseJSON(data.x))) changed = true;
+        if (applyRemote(key, data.d, parseJSON(data.x), data.t)) changed = true;
       });
       if (changed) rerender();
       clearSyncError();
@@ -687,6 +729,7 @@
     // For merged keys: stamp modified times on changed items and record
     // tombstones for items that just got deleted, before storing.
     if (isMergeKey(key)) value = stampAndTrack(key, _getItem(key), value);
+    else if (SYNCED_KEYS.has(key) && _getItem(key) !== value) setEdit(key, Date.now());
     _setItem(key, value);      // save locally as normal
     pushOne(key, value);       // also push to cloud
   };
@@ -694,6 +737,7 @@
   localStorage.removeItem = function (key) {
     _removeItem(key);          // remove locally as normal
     queuedPush.delete(key);
+    setEdit(key, 0);
     if (isMergeKey(key)) _removeItem(TOMB_PREFIX + key);
     // Also remove from cloud
     if (db && user && SYNCED_KEYS.has(key)) {
@@ -714,6 +758,9 @@
     // Notes cards are built by blocks.js, not window.dash, so refresh them (and the full Notes page) too.
     try { if (window.blocks && window.blocks.notes) window.blocks.notes.refresh(); } catch (e) { console.warn('[sync] notes refresh', e); }
     try { if (window.notes && window.notes.refresh) window.notes.refresh(); } catch (e) { console.warn('[sync] notes page refresh', e); }
+    // Tweaks keeps its settings in memory; re-read them so the screen matches
+    // and a later tweak on this device can't send an old copy back up.
+    try { if (window.tweaks && window.tweaks.reload) window.tweaks.reload(); } catch (e) { console.warn('[sync] tweaks reload', e); }
     var d = window.dash;
     if (!d) return;
     // Each section re-renders independently so one hiccup can't stop the rest.
