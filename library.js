@@ -116,13 +116,15 @@ function render() {
     </div>`;
 }
 
+function coverOf(e) { return (window.dashImg && window.dashImg.cover) ? window.dashImg.cover(e) : (e.img || ''); }
+
 function entryCard(e, meta) {
   const st = STATUSES[e._status];
   const key = `${e._src}:${e.id}`;
   return `
     <div class="lib-card ${e._status}" data-key="${key}">
       <div class="lib-cover" onclick="window.library.pickImage('${key}')" title="Change cover">
-        ${e.img ? `<img src="${e.img}" alt=""/>` : `<div class="lib-cover-empty">${(window.ICONS || {}).image || ''}<span>add cover</span></div>`}
+        ${coverOf(e) ? `<img src="${coverOf(e)}" alt=""/>` : `<div class="lib-cover-empty">${(window.ICONS || {}).image || ''}<span>add cover</span></div>`}
         <span class="lib-status-badge ${st.cls}">${st.label}</span>
       </div>
       <div class="lib-body">
@@ -245,9 +247,13 @@ function pickImage(key) {
     window.dashImg.compressImage(file, 1400, dataUrl => {
       const f = findEntry(key);
       if (!f) return;
-      f.entry.img = dataUrl;
-      commit(f);
-      render();
+      // Covers live in IndexedDB, not localStorage (see migrateCovers in dashboard.js).
+      if (!f.entry.id) { f.entry.img = dataUrl; commit(f); render(); return; }
+      window.dashStore.set('cover:' + f.entry.id, dataUrl).then(() => {
+        if (f.entry.img) { delete f.entry.img; commit(f); }
+        else if (window.dash && window.dash.renderCurrently) window.dash.renderCurrently();
+        render();
+      });
     });
   };
   input.click();

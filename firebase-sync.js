@@ -94,7 +94,7 @@
   function setTombs(key, tombs) {
     var cut = Date.now() - TOMB_MAX_AGE;
     tombs = tombs.filter(function (t) { return t && t.id && t.t > cut; }).slice(-500);
-    if (tombs.length) _setItem(TOMB_PREFIX + key, JSON.stringify(tombs));
+    if (tombs.length) { try { _setItem(TOMB_PREFIX + key, JSON.stringify(tombs)); } catch (_) {} }
     else _removeItem(TOMB_PREFIX + key);
     return tombs;
   }
@@ -225,7 +225,7 @@
   function setEdit(key, t) {
     var e = getEdits();
     if (t) e[key] = t; else delete e[key];
-    if (Object.keys(e).length) _setItem(EDITS_KEY, JSON.stringify(e)); else _removeItem(EDITS_KEY);
+    try { if (Object.keys(e).length) _setItem(EDITS_KEY, JSON.stringify(e)); else _removeItem(EDITS_KEY); } catch (_) {}
   }
   function tsMillis(t) {
     if (!t) return 0;
@@ -445,12 +445,12 @@
         // Nothing on this device yet: take the cloud copy as-is (but
         // still record its tombstones for future merges).
         setTombs(key, mergeTombs(getTombs(key), remoteTombs));
-        _setItem(key, val);
+        safeSet(key, val);
         return true;
       }
       var merged = mergeKey(key, localRaw, val, remoteTombs);
       var changedLocal = stableStr(parseJSON(merged)) !== stableStr(parseJSON(localRaw));
-      if (changedLocal) _setItem(key, merged);
+      if (changedLocal) safeSet(key, merged);
       // If the merge kept anything the cloud copy doesn't have, send the
       // merged version back up so all devices converge.
       if (stableStr(parseJSON(stripImages(key, merged))) !== stableStr(parseJSON(val))) {
@@ -461,7 +461,7 @@
     if (IMAGE_KEYS.has(key)) {
       val = mergeImages(key, _getItem(key), val);
     }
-    _setItem(key, val);
+    safeSet(key, val);
     return true;
   }
 
@@ -550,7 +550,7 @@
     clearTimeout(pushTimer); pushTimer = null;
     var keys = Array.from(queuedPush); queuedPush.clear();
     keys.forEach(function (key) {
-      var cur = _getItem(key);
+      var cur = unsaved.has(key) ? unsaved.get(key) : _getItem(key);
       if (cur !== null) sendOne(key, cur);
     });
   }
@@ -737,9 +737,56 @@
     // Only after the first cloud pull: startup code writes defaults while the
     // page loads, and those must not beat the real cloud copy.
     else if (ready && SYNCED_KEYS.has(key) && _getItem(key) !== value) setEdit(key, Date.now());
-    _setItem(key, value);      // save locally as normal
+    if (!safeSet(key, value) && SYNCED_KEYS.has(key)) unsaved.set(key, value);
+    else unsaved.delete(key);
     pushOne(key, value);       // also push to cloud
   };
+
+  /* ── Full storage ────────────────────────────────────────────
+     Safari gives a site about 5 MB of localStorage. Once it is full,
+     every save throws, and before this the error went nowhere: a setting
+     looked changed, then reverted on the next open. Now we clear out
+     caches that rebuild themselves and try again; if it still won't fit,
+     a banner says so, and synced keys still go to the cloud from memory
+     (`unsaved`) so the change isn't lost.
+     ─────────────────────────────────────────────────────────── */
+  var unsaved = new Map(), storageIsFull = false;
+  function isQuota(e) {
+    return e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
+  }
+  function freeSpace() {
+    ['weatherCache', 'paletteCache'].forEach(function (k) { try { _removeItem(k); } catch (_) {} });
+    if (_getItem('dashboard.blocks.layout.v4')) {
+      ['dashboard.blocks.layout.v1', 'dashboard.blocks.layout.v2'].forEach(function (k) { try { _removeItem(k); } catch (_) {} });
+    }
+  }
+  function safeSet(key, value) {
+    try { _setItem(key, value); return true; }
+    catch (e) {
+      if (!isQuota(e)) throw e;
+      freeSpace();
+      try { _setItem(key, value); return true; }
+      catch (e2) {
+        if (!isQuota(e2)) throw e2;
+        console.error('[sync] storage full, could not save', key);
+        storageIsFull = true;
+        showFullBanner();
+        return false;
+      }
+    }
+  }
+  function showFullBanner() {
+    if (document.getElementById('storageFullBanner') || !document.body) return;
+    var b = document.createElement('div');
+    b.id = 'storageFullBanner';
+    b.style.cssText =
+      'position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;' +
+      'padding:6px 12px;border-radius:999px;font:500 11px/1.3 var(--font-b,sans-serif);color:#fff;' +
+      'background:rgba(220,38,38,0.92);box-shadow:0 2px 10px rgba(0,0,0,0.25);cursor:pointer;max-width:90vw;text-align:center;';
+    b.textContent = 'This device\'s storage for the dashboard is full, so changes may not save here. Tap to dismiss.';
+    b.onclick = function () { b.remove(); };
+    document.body.appendChild(b);
+  }
 
   localStorage.removeItem = function (key) {
     _removeItem(key);          // remove locally as normal
@@ -815,7 +862,7 @@
   }
 
   /* ── Boot ──────────────────────────────────────────────────── */
-  window.firebaseSync = { init: init, signIn: signIn, signOut: signOut, resync: resync };
+  window.firebaseSync = { init: init, signIn: signIn, signOut: signOut, resync: resync, storageFull: function () { return storageIsFull; } };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
