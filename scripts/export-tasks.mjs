@@ -25,6 +25,15 @@ import { pathToFileURL } from 'node:url';
 
 const OUT = 'data/tasks.json';
 
+// data/tasks.json is PUBLIC. Planner titles can name practicum clients, so a
+// title is only written for a task in a regular class. Practicum tasks and
+// tasks with no class get a generic title. Same rule in github-sync.js.
+export function publicTitle(text, className) {
+  if (!className) return 'Personal task';
+  if (/practicum|intern|clinical|client|supervision/i.test(className)) return 'Practicum task';
+  return text || '';
+}
+
 // Must stay identical to buildTasks() in github-sync.js.
 export function buildTasks(tasks, classes) {
   const byId = {};
@@ -34,7 +43,7 @@ export function buildTasks(tasks, classes) {
     const type = (t.type || '').toLowerCase();
     return {
       id:        t.id || null,
-      title:     t.text || '',
+      title:     publicTitle(t.text, t.classId && byId[t.classId]),
       dueDate:   t.dueDate || null,
       category:  t.classId && byId[t.classId] ? byId[t.classId] : 'General',
       type:      t.type || '',
