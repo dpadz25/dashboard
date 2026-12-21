@@ -166,8 +166,9 @@ Plain HTML/CSS/JS, no build step.
 - The repo is public: calendar data goes to Firestore only, never into `data/`.
 
 ## Planner snapshot + Morning Brief
-- `data/tasks.json` is a public snapshot of the planner (title, due date,
-  class, type). `.github/workflows/sync-tasks.yml` runs twice an hour ->
+- `data/tasks.json` is a PUBLIC snapshot of the planner (title, due date,
+  class, type). Titles can name practicum clients, so `publicTitle` only keeps them for regular classes;
+  practicum tasks and tasks with no class get a generic title. Never loosen this. `.github/workflows/sync-tasks.yml` runs twice an hour ->
   `scripts/export-tasks.mjs` reads `plannerTasks` + `schoolClasses` from
   Firestore (same `FIREBASE_SERVICE_ACCOUNT` secret as notify) and commits
   the file only when it changed. The dashboard's manual "GitHub" button

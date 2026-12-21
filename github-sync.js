@@ -46,6 +46,15 @@
     return entered;
   }
 
+  // The file is PUBLIC. Planner titles can name practicum clients, so a title
+  // is only written for a task in a regular class. Practicum tasks and tasks
+  // with no class get a generic title. Same rule in scripts/export-tasks.mjs.
+  function publicTitle(text, className) {
+    if (!className) return 'Personal task';
+    if (/practicum|intern|clinical|client|supervision/i.test(className)) return 'Practicum task';
+    return text || '';
+  }
+
   // Build the clean task array the public file exposes.
   function buildTasks() {
     var classes = load('schoolClasses', []);
@@ -57,7 +66,7 @@
       var type = (t.type || '').toLowerCase();
       return {
         id:        t.id || null,
-        title:     t.text || '',
+        title:     publicTitle(t.text, t.classId && byId[t.classId]),
         dueDate:   t.dueDate || null,
         category:  t.classId && byId[t.classId] ? byId[t.classId] : 'General',
         type:      t.type || '',
