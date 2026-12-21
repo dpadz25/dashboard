@@ -1,0 +1,112 @@
+[
+  {
+    "id": "jqefpow2",
+    "title": "Personal task",
+    "dueDate": "2026-12-21",
+    "category": "General",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "fgw05q94",
+    "title": "Practicum task",
+    "dueDate": "2026-12-21",
+    "category": "Practicum",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "zyx1hrfg",
+    "title": "Practicum task",
+    "dueDate": "2026-12-21",
+    "category": "Practicum",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "zqw7lv1h",
+    "title": "Practicum task",
+    "dueDate": "2026-12-21",
+    "category": "Practicum",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "w72mlmpd",
+    "title": "Personal task",
+    "dueDate": "2026-12-21",
+    "category": "General",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "h42zjgfx",
+    "title": "Personal task",
+    "dueDate": "2026-12-21",
+    "category": "General",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "okmhklta",
+    "title": "Practicum task",
+    "dueDate": "2026-12-21",
+    "category": "Practicum",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "mhig81ym",
+    "title": "Practicum task",
+    "dueDate": "2026-12-21",
+    "category": "Practicum",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "7zrca9vt",
+    "title": "Personal task",
+    "dueDate": "2026-12-21",
+    "category": "General",
+    "type": "priority",
+    "priority": true,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "ubbpaf4t",
+    "title": "Personal task",
+    "dueDate": "2026-12-21",
+    "category": "General",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "5g5a55va",
+    "title": "Practicum task",
+    "dueDate": "2026-12-28",
+    "category": "Practicum",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": "weekly"
+  }
+]
