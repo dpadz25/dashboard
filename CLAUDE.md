@@ -81,6 +81,9 @@ Plain HTML/CSS/JS, no build step.
   (NOT in SYNCED_KEYS), follows the run, then calls `firebaseSync.resync`.
 - `notify.js` + `sw.js` — PWA push notifications (see below). notify.js now registers
   `sw.js` for everyone on load, because sw.js also caches the versioned files.
+- `backup.js` - Tweaks > Backup: one file with every synced key, this device's photos and looks (no tokens, no
+  calendar feed). Restore merges, never deletes; ids that were deleted since come back under new ids, because
+  every device drops deleted ids for 60 days. Reads key shapes from `window.firebaseSync.backup`.
 - `firebase-sync.js` — cloud sync. Never overwrite.
 
 ## localStorage data model (all synced unless noted)
@@ -138,7 +141,10 @@ Plain HTML/CSS/JS, no build step.
 - Client: `notify.js` (Tweaks → Task Notifications) registers `sw.js`,
   subscribes, and writes the subscription to Firestore doc
   `users/<uid>/dashboard/pushSubs` as `{deviceId: {sub, ua, t}}`.
-- Sender: `.github/workflows/notify.yml` runs every 20 min →
+- Timing: GitHub starts scheduled jobs hours late, so on-time runs come from `scripts/outside-timer.gs` (a Google
+  Apps Script in Delan's account, starts notify every 15 min and the calendar sync every 30). A late run still sends
+  a missed reminder up to 3 hours after its time (`scripts/notify-schedule.mjs`).
+- Sender: `.github/workflows/notify.yml` →
   `scripts/send-notifications.mjs` reads `notifySettings`, `plannerTasks`,
   and `pushSubs`, sends a summary at the two configured times (morning: tasks due, people due, focus goal;
   evening: tasks plus unchecked non-negotiables and dailies),
@@ -175,11 +181,15 @@ Plain HTML/CSS/JS, no build step.
   in the page. `brief/template.html` is the backup copy of that page's
   design, with no personal data in it.
 
+## Tests
+- `node tests/run.mjs [filter]` runs everything in `tests/` (Playwright + a fake Firestore, needs `playwright`).
+  `.github/workflows/tests.yml` runs them on every pull request and push to main. Add one for each sync bug fixed.
+
 ## Workflow notes
 - Use the `dashboard-update` skill when merging a new design export.
   Design exports know nothing about the hosted-only files
   (`firebase-sync.js`, `stickers.js`, `library.js`, `daystrip.js`,
   `today.js`, `search.js`, `notify.js`, `sw.js`, `manifest.json`, icons,
-  `scripts/`, `.github/`) — keep them all when merging.
+  `backup.js`, `scripts/`, `tests/`, `.github/`) — keep them all when merging.
 - Follow the general rules in `E:\dev\CLAUDE.md` (plan first, confirm
   before pushing, no em dashes, etc).

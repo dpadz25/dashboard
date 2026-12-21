@@ -3,8 +3,8 @@
 
    For every user in Firestore:
    1. Read dashboard/notifySettings (written by the dashboard's sync)
-   2. If enabled and one of the two configured times fell inside the
-      window since the last cron tick (and wasn't already sent today),
+   2. If enabled and one of the two configured times has passed (up to
+      3 hours ago, see notify-schedule.mjs) and wasn't already sent today,
       read dashboard/plannerTasks, collect tasks due today, and push a
       summary to every subscription in dashboard/pushSubs.
    3. Record the send in dashboard/notifyLog so a delayed or doubled
@@ -24,8 +24,8 @@
    ═══════════════════════════════════════════════════════════════ */
 import admin from 'firebase-admin';
 import webpush from 'web-push';
+import { dueSlots } from './notify-schedule.mjs';
 
-const WINDOW_MIN = 25; // cron runs every 20 min; small buffer for delays
 const TEST_MODE = process.env.TEST_MODE === 'test';
 
 const saRaw = process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -54,11 +54,6 @@ function localParts(tz) {
     minutes: (+p.hour % 24) * 60 + +p.minute,
   };
 }
-
-const toMin = (t) => {
-  const [h, m] = String(t || '').split(':').map(Number);
-  return Number.isFinite(h) ? h * 60 + (m || 0) : null;
-};
 
 function parseDoc(snap) {
   if (!snap.exists) return null;
@@ -137,22 +132,16 @@ if (TEST_MODE) {
 for (const userRef of users) {
   const dash = userRef.collection('dashboard');
   const settings = parseDoc(await dash.doc('notifySettings').get());
-  if (!settings || !settings.enabled) continue;
+  if (!settings || !settings.enabled) { console.log('A user has reminders turned off; skipped.'); continue; }
 
   const { date, minutes } = localParts(settings.tz);
 
-  // Which configured slot (if any) is due right now?
-  let slot = null;
-  for (const key of ['time1', 'time2']) {
-    const t = toMin(settings[key]);
-    if (t != null && minutes >= t && minutes < t + WINDOW_MIN) { slot = key; break; }
-  }
-  if (!slot) continue;
-
-  // Already sent this slot today? (guard against overlapping cron ticks)
+  // Which configured slot (if any) is due and not handled yet today?
   const logRef = dash.doc('notifyLog');
   const log = (await logRef.get()).data() || {};
-  if (log[slot] === date) continue;
+  const { send: slot, done } = dueSlots(settings, minutes, date, log);
+  if (!slot) { console.log('Reminders are on; none due right now.'); continue; }
+  const handled = Object.fromEntries(done.map((key) => [key, date]));
 
   const tasks = parseDoc(await dash.doc('plannerTasks').get()) || [];
   const due = tasks.filter(t => t && !t.done && t.status !== 'done' && t.dueDate === date);
@@ -184,7 +173,7 @@ for (const userRef of users) {
   }
 
   if (!due.length && !extras.length) {
-    await logRef.set({ [slot]: date }, { merge: true }); // checked; nothing to say
+    await logRef.set(handled, { merge: true }); // checked; nothing to say
     continue;
   }
 
@@ -196,7 +185,7 @@ for (const userRef of users) {
   const payload = JSON.stringify({ title, body, url: 'https://dpadz25.github.io/dashboard/' });
 
   sent += await sendToSubs(userRef.id, dash, payload);
-  await logRef.set({ [slot]: date }, { merge: true });
+  await logRef.set(handled, { merge: true });
 }
 
 console.log(`Done. ${sent} notification(s) sent.`);
