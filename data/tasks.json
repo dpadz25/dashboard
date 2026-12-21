@@ -1,9 +1,39 @@
 [
   {
-    "id": "b54ma95x",
-    "title": "mary and carson party",
+    "id": "3p3d7p7u",
+    "title": "review jh session",
     "dueDate": "2026-12-21",
-    "category": "General",
+    "category": "Practicum",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "fgw05q94",
+    "title": "supervision form",
+    "dueDate": "2026-12-21",
+    "category": "Practicum",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "zyx1hrfg",
+    "title": "add questions about case transfers",
+    "dueDate": "2026-12-21",
+    "category": "Practicum",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "zqw7lv1h",
+    "title": "review xavier intake, take notes, understand the client to review for it",
+    "dueDate": "2026-12-21",
+    "category": "Practicum",
     "type": "assignment",
     "priority": false,
     "completed": false,
@@ -28,16 +58,6 @@
     "priority": false,
     "completed": false,
     "repeat": ""
-  },
-  {
-    "id": "5g5a55va",
-    "title": "Student and staff meeting",
-    "dueDate": "2026-12-21",
-    "category": "Practicum",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": "weekly"
   },
   {
     "id": "okmhklta",
@@ -80,23 +100,13 @@
     "repeat": ""
   },
   {
-    "id": "o9jwa4gn",
-    "title": "Dream reading catch up",
-    "dueDate": "2026-12-21",
-    "category": "General",
+    "id": "5g5a55va",
+    "title": "Student and staff meeting",
+    "dueDate": "2026-12-28",
+    "category": "Practicum",
     "type": "assignment",
     "priority": false,
     "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "y9nxdenl",
-    "title": "Jake",
-    "dueDate": "2026-12-21",
-    "category": "General",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
+    "repeat": "weekly"
   }
 ]
