@@ -1,0 +1,21 @@
+const { chromium, devices } = require('playwright');
+let FAKE = require('fs').readFileSync(__dirname + '/fakefb.js', 'utf8');
+FAKE = FAKE.replace("const auth = () => ({ onAuthStateChanged: cb => setTimeout(() => cb({ uid: 'u1', email: 'test@example.com' }), 0),", "const auth = () => ({ onAuthStateChanged: cb => { window.__authCb = cb; setTimeout(() => cb(null), 0); },");
+const store = { tweaksState: { d: JSON.stringify({ theme: 'sky', density: 'comfy' }), t: Date.now() - 3 * 864e5 }, 'dashboard.blocks.notes.v1': { d: '[]', t: 1 } };
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1400, height: 900 } });
+  await ctx.route(/^https?:\/\/(?!localhost)/, r => { const u = r.request().url(); if (u.includes('firebase-app-compat')) return r.fulfill({ contentType: 'text/javascript', body: FAKE }); if (u.includes('firebasejs')) return r.fulfill({ contentType: 'text/javascript', body: '' }); return r.abort(); });
+  const p = await ctx.newPage(); p.on('pageerror', e => console.log('pageerror', e.message));
+  await p.exposeBinding('fakeGetAll', () => JSON.parse(JSON.stringify(store)));
+  await p.exposeBinding('fakeSet', (s, id, pl) => { pl.t = Date.now(); store[id] = pl; });
+  await p.exposeBinding('fakeDel', () => {});
+  await p.goto('http://localhost:8123/index.html'); await p.waitForTimeout(3000);
+  await p.evaluate(() => window.tweaks.setMany({ theme: 'sky', palette: 'sage', fontPreset: 'theme', fontPinned: false }));
+  await p.waitForTimeout(500);
+  await p.evaluate(() => window.__authCb({ uid: 'u1', email: 'test@example.com' }));
+  await p.waitForTimeout(2500);
+  const loc = await p.evaluate(() => window.tweaks.getState().palette);
+  const cloud = JSON.parse(store.tweaksState.d).palette;
+  console.log((loc === 'sage' && cloud === 'sage' ? 'PASS' : 'FAIL') + ' change made while signed out survives sign-in and goes up', loc, cloud);
+  await b.close();
+})();

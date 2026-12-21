@@ -627,10 +627,10 @@
   function flushQueuedPushes() {
     clearTimeout(pushTimer); pushTimer = null;
     var keys = Array.from(queuedPush); queuedPush.clear();
-    keys.forEach(function (key) {
+    return Promise.all(keys.map(function (key) {
       var cur = _getItem(key);
-      if (cur !== null) sendOne(key, cur);
-    });
+      return cur !== null ? sendOne(key, cur) : null;
+    }));
   }
   // Send now when the page is hidden or closing (iPhone suspends it soon
   // after). Firestore persistence keeps the write and retries it if the
@@ -645,7 +645,7 @@
     setTimeout(function () { recentWrites.delete(key); }, 3000);
 
     var edit = getEdits()[key];
-    userCol().doc(key).set(docPayload(key, raw))
+    return userCol().doc(key).set(docPayload(key, raw))
       .then(function () {
         // Cloud has it now; forget the stamp unless the key changed again meanwhile.
         if (edit && getEdits()[key] === edit) setEdit(key, 0);
@@ -1010,7 +1010,21 @@
       .then(function () { return out.join('\n'); });
   }
 
-  window.firebaseSync = { init: init, signIn: signIn, signOut: signOut, resync: resync, check: check, storageFull: function () { return storageIsFull; } };
+  window.firebaseSync = { init: init, signIn: signIn, signOut: signOut, resync: resync, check: check, storageFull: function () { return storageIsFull; },
+    // What backup.js needs to know about the synced data.
+    backup: {
+      keys: function () { return Array.from(SYNCED_KEYS); },
+      shape: function (key) {
+        if (isDayHistoryKey(key)) return { kind: 'days' };
+        if (BUCKET_KEYS[key]) return { kind: 'buckets', buckets: BUCKET_KEYS[key] };
+        return { kind: ID_ARRAY_KEYS.has(key) ? 'list' : 'value' };
+      },
+      deletedIds: function (key) { return getTombs(key).map(function (t) { return t.id; }); },
+      // Show the restored values, then send them. Resolves once the cloud has them (or after 10s).
+      send: function () { rerender(); return withTimeout(flushQueuedPushes(), 10000).catch(function () {}); },
+      ready: function () { return !!user && ready && lastServerAt > 0 && !lastError; }
+    }
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
