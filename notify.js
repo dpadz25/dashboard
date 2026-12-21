@@ -227,7 +227,7 @@ function sectionHTML() {
           <input class="t-input" type="time" value="${s.time2}" style="max-width:120px"
                  onchange="window.notify.setTime('time2', this.value)"/>
         </div>
-        <div class="tweak-note">Times are checked about every 20 minutes, so delivery lands within ~20 minutes of each time. Only fires when something is actually due that day.</div>
+        <div class="tweak-note">Reminders usually arrive within 15 minutes of each time when the outside timer is on. Without it they can be hours late, or skipped. Only fires when there is something to say.</div>
       </div>`;
 }
 

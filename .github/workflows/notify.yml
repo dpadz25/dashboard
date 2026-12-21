@@ -2,8 +2,9 @@ name: Task notifications
 
 on:
   schedule:
-    # Every 20 minutes; the script decides whether a user's configured
-    # time falls in the current window (GitHub cron can drift a few min).
+    # Backup only: GitHub starts this hours late. The on-time runs come from
+    # the outside timer (scripts/outside-timer.gs). The script sends each
+    # reminder once, up to 3 hours after its time.
     - cron: '*/20 * * * *'
   workflow_dispatch:
     inputs:
