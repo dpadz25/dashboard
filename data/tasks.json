@@ -1,15 +1,5 @@
 [
   {
-    "id": "okmhklta",
-    "title": "Practicum task",
-    "dueDate": "2026-12-22",
-    "category": "Practicum",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
     "id": "jqefpow2",
     "title": "Personal task",
     "dueDate": "2026-12-22",
@@ -64,6 +54,16 @@
     "title": "Personal task",
     "dueDate": "2026-12-22",
     "category": "General",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "okmhklta",
+    "title": "Practicum task",
+    "dueDate": "2026-12-22",
+    "category": "Practicum",
     "type": "assignment",
     "priority": false,
     "completed": false,
