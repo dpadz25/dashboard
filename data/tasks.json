@@ -1,8 +1,18 @@
 [
   {
+    "id": "okmhklta",
+    "title": "Practicum task",
+    "dueDate": "2026-12-22",
+    "category": "Practicum",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
     "id": "jqefpow2",
     "title": "Personal task",
-    "dueDate": "2026-12-21",
+    "dueDate": "2026-12-22",
     "category": "General",
     "type": "assignment",
     "priority": false,
@@ -12,7 +22,7 @@
   {
     "id": "fgw05q94",
     "title": "Practicum task",
-    "dueDate": "2026-12-21",
+    "dueDate": "2026-12-22",
     "category": "Practicum",
     "type": "assignment",
     "priority": false,
@@ -22,7 +32,7 @@
   {
     "id": "zyx1hrfg",
     "title": "Practicum task",
-    "dueDate": "2026-12-21",
+    "dueDate": "2026-12-22",
     "category": "Practicum",
     "type": "assignment",
     "priority": false,
@@ -32,7 +42,7 @@
   {
     "id": "zqw7lv1h",
     "title": "Practicum task",
-    "dueDate": "2026-12-21",
+    "dueDate": "2026-12-22",
     "category": "Practicum",
     "type": "assignment",
     "priority": false,
@@ -42,7 +52,7 @@
   {
     "id": "w72mlmpd",
     "title": "Personal task",
-    "dueDate": "2026-12-21",
+    "dueDate": "2026-12-22",
     "category": "General",
     "type": "assignment",
     "priority": false,
@@ -52,18 +62,8 @@
   {
     "id": "h42zjgfx",
     "title": "Personal task",
-    "dueDate": "2026-12-21",
+    "dueDate": "2026-12-22",
     "category": "General",
-    "type": "assignment",
-    "priority": false,
-    "completed": false,
-    "repeat": ""
-  },
-  {
-    "id": "okmhklta",
-    "title": "Practicum task",
-    "dueDate": "2026-12-21",
-    "category": "Practicum",
     "type": "assignment",
     "priority": false,
     "completed": false,
@@ -72,7 +72,7 @@
   {
     "id": "mhig81ym",
     "title": "Practicum task",
-    "dueDate": "2026-12-21",
+    "dueDate": "2026-12-22",
     "category": "Practicum",
     "type": "assignment",
     "priority": false,
@@ -82,7 +82,7 @@
   {
     "id": "7zrca9vt",
     "title": "Personal task",
-    "dueDate": "2026-12-21",
+    "dueDate": "2026-12-22",
     "category": "General",
     "type": "priority",
     "priority": true,
@@ -92,7 +92,7 @@
   {
     "id": "ubbpaf4t",
     "title": "Personal task",
-    "dueDate": "2026-12-21",
+    "dueDate": "2026-12-22",
     "category": "General",
     "type": "assignment",
     "priority": false,
