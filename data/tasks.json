@@ -2,7 +2,7 @@
   {
     "id": "okmhklta",
     "title": "Practicum task",
-    "dueDate": "2027-01-01",
+    "dueDate": "2027-01-02",
     "category": "Practicum",
     "type": "assignment",
     "priority": false,
@@ -12,7 +12,7 @@
   {
     "id": "jqefpow2",
     "title": "Personal task",
-    "dueDate": "2027-01-01",
+    "dueDate": "2027-01-02",
     "category": "General",
     "type": "assignment",
     "priority": false,
@@ -22,7 +22,7 @@
   {
     "id": "zyx1hrfg",
     "title": "Practicum task",
-    "dueDate": "2027-01-01",
+    "dueDate": "2027-01-02",
     "category": "Practicum",
     "type": "assignment",
     "priority": false,
@@ -32,7 +32,7 @@
   {
     "id": "w72mlmpd",
     "title": "Personal task",
-    "dueDate": "2027-01-01",
+    "dueDate": "2027-01-02",
     "category": "General",
     "type": "assignment",
     "priority": false,
@@ -42,8 +42,18 @@
   {
     "id": "mhig81ym",
     "title": "Practicum task",
-    "dueDate": "2027-01-01",
+    "dueDate": "2027-01-02",
     "category": "Practicum",
+    "type": "assignment",
+    "priority": false,
+    "completed": false,
+    "repeat": ""
+  },
+  {
+    "id": "2ct8lp56",
+    "title": "Personal task",
+    "dueDate": "2027-01-02",
+    "category": "General",
     "type": "assignment",
     "priority": false,
     "completed": false,
